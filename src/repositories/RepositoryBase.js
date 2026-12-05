@@ -34,8 +34,8 @@ export class RepositoryBase {
   /**
    * Crea un nuevo registro en la base de datos.
    */
-  async create(data) {
-    return await this.modelo.create(data);
+  async create(data, opciones) {
+    return await this.modelo.create(data, opciones);
   }
 
   /**

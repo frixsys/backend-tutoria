@@ -1,6 +1,7 @@
 import express from 'express';
 import cors from 'cors';
 import errorHandler from './src/middlewares/errorHandler.js';
+import valoracionesRoutes from './src/routes/valoraciones.routes.js';
 
 const app = express();
 
@@ -29,7 +30,7 @@ app.get('/api/health', verificarEstado);
 // app.use('/api/usuarios', usuariosRoutes);     // HU-1 / HU-7: Cuentas y gestión de usuarios
 // app.use('/api/tutores', tutoresRoutes);       // HU-2 / HU-3: Perfil, disponibilidad y directorio
 // app.use('/api/sesiones', sesionesRoutes);     // HU-4 / HU-5: Agenda, desarrollo y cierre
-// app.use('/api/valoraciones', valoracionesRoutes); // HU-6: Calificaciones y ranking
+app.use('/api/valoraciones', valoracionesRoutes);
 
 // Manejador global de errores HTTP (siempre al final de la cadena)
 app.use(errorHandler);

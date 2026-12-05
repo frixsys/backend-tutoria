@@ -1,3 +1,9 @@
+@valoraciones = http://localhost:3001/api/valoraciones
+@token = {{$processEnv HU6_TOKEN}}
+@sesionCodigo = TU-2026-0184
+@tutorId = u-001
+@valoracionId = 1
+
 ### Verificar estado del servidor (Health Check)
 GET http://localhost:3001/api/health
 Content-Type: application/json
@@ -5,3 +11,40 @@ Content-Type: application/json
 ### Verificar ruta raíz del servidor
 GET http://localhost:3001/
 Content-Type: application/json
+
+### Registrar valoración de una sesión realizada
+POST {{valoraciones}}
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "sesionCodigo": "{{sesionCodigo}}",
+  "puntaje": 5,
+  "aspectos": { "claridad": 5, "puntualidad": 4, "dominio": 5 },
+  "comentario": "Excelente explicación."
+}
+
+### Listar mis calificaciones de un curso
+GET {{valoraciones}}/mis-calificaciones?curso=MA101
+Authorization: Bearer {{token}}
+
+### Editar una valoración propia
+PATCH {{valoraciones}}/{{valoracionId}}
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "puntaje": 4,
+  "comentario": "Buen repaso."
+}
+
+### Consultar reseñas públicas de cinco estrellas
+GET {{valoraciones}}/tutores/{{tutorId}}/resenas?puntaje=5
+
+### Consultar ranking por curso y carrera
+GET {{valoraciones}}/ranking?curso=MA101&carrera=Ingenier%C3%ADa%20de%20Sistemas
+Authorization: Bearer {{token}}
+
+### Eliminar una valoración propia
+DELETE {{valoraciones}}/{{valoracionId}}
+Authorization: Bearer {{token}}
