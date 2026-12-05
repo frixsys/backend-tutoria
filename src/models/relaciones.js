@@ -3,6 +3,9 @@ import Usuario from './Usuario.js';
 import PerfilTutor from './PerfilTutor.js';
 import CursoTutor from './CursoTutor.js';
 import BloqueDisponibilidad from './BloqueDisponibilidad.js';
+import Sesion from './Sesion.js';
+import CierreSesion from './CierreSesion.js';
+import Valoracion from './Valoracion.js';
 
 /**
  * Archivo centralizador de modelos y asociaciones de Sequelize.
@@ -63,12 +66,23 @@ BloqueDisponibilidad.belongsTo(Usuario, {
   as: 'tutor',
 });
 
+Sesion.belongsTo(Usuario, { foreignKey: 'tutorId', as: 'tutor', onDelete: 'RESTRICT' });
+Sesion.belongsTo(Usuario, { foreignKey: 'estudianteId', as: 'estudiante', onDelete: 'RESTRICT' });
+Sesion.hasOne(CierreSesion, { foreignKey: 'sesionCodigo', as: 'cierre', onDelete: 'CASCADE' });
+CierreSesion.belongsTo(Sesion, { foreignKey: 'sesionCodigo', as: 'sesion' });
+Sesion.hasOne(Valoracion, { foreignKey: 'sesionCodigo', as: 'valoracion', onDelete: 'RESTRICT' });
+Valoracion.belongsTo(Sesion, { foreignKey: 'sesionCodigo', as: 'sesion' });
+Valoracion.belongsTo(Usuario, { foreignKey: 'autorId', as: 'autor', onDelete: 'RESTRICT' });
+
 export {
   sequelize,
   Usuario,
   PerfilTutor,
   CursoTutor,
   BloqueDisponibilidad,
+  Sesion,
+  CierreSesion,
+  Valoracion,
 };
 
 export default {
@@ -77,4 +91,7 @@ export default {
   PerfilTutor,
   CursoTutor,
   BloqueDisponibilidad,
+  Sesion,
+  CierreSesion,
+  Valoracion,
 };
