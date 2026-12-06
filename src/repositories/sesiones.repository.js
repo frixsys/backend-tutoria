@@ -9,7 +9,7 @@ const CLAVE_BLOQUEO_AGENDA = 4001;
 
 const ATRIBUTOS_PERSONA = ['id', 'nombres', 'apellidos', 'carrera', 'ciclo'];
 
-const INCLUDE_PERSONAS = [
+export const INCLUDE_PERSONAS = [
     {
         model: Usuario,
         as: 'tutor',
@@ -28,7 +28,7 @@ const ORDEN_TRAZABILIDAD = [
 
 const primeraPalabra = (texto) => texto.trim().split(' ')[0];
 
-function resumenPersona(usuario) {
+export function resumenPersona(usuario) {
     if (!usuario) {
         return {
             id: null,
