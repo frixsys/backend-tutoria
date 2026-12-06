@@ -6,6 +6,8 @@ import BloqueDisponibilidad from './BloqueDisponibilidad.js';
 import Sesion from './Sesion.js';
 import CierreSesion from './CierreSesion.js';
 import Valoracion from './Valoracion.js';
+import RecuperacionContrasena from './RecuperacionContrasena.js';
+import InvitacionCoordinador from './InvitacionCoordinador.js';
 
 /**
  * Archivo centralizador de modelos y asociaciones de Sequelize.
@@ -73,6 +75,17 @@ CierreSesion.belongsTo(Sesion, { foreignKey: 'sesionCodigo', as: 'sesion' });
 Sesion.hasOne(Valoracion, { foreignKey: 'sesionCodigo', as: 'valoracion', onDelete: 'RESTRICT' });
 Valoracion.belongsTo(Sesion, { foreignKey: 'sesionCodigo', as: 'sesion' });
 Valoracion.belongsTo(Usuario, { foreignKey: 'autorId', as: 'autor', onDelete: 'RESTRICT' });
+// HU-1: Recuperacion de contrasena.
+Usuario.hasMany(RecuperacionContrasena, {
+  foreignKey: 'usuarioId',
+  as: 'recuperaciones',
+  onDelete: 'CASCADE'
+});
+
+RecuperacionContrasena.belongsTo(Usuario, {
+  foreignKey: 'usuarioId',
+  as: 'usuario'
+});
 
 export {
   sequelize,
