@@ -48,3 +48,34 @@ Authorization: Bearer {{token}}
 ### Eliminar una valoración propia
 DELETE {{valoraciones}}/{{valoracionId}}
 Authorization: Bearer {{token}}
+
+# HU-3: Directorio de Tutores (Rutas Públicas)
+
+@tutores = http://localhost:3001/api/tutores
+
+### Listar directorio paginado (página 1, 8 por página, orden por promedio)
+GET {{tutores}}?page=1&limit=8&orden=promedio
+
+### Buscar tutores con filtros combinados (curso, modalidad y día)
+GET {{tutores}}?curso=MA101&modalidad=presencial&dia=lunes
+
+### Buscar por texto sin tildes
+GET {{tutores}}?busqueda=calculo&orden=disponibilidad
+
+### Consultar ficha pública de un tutor
+GET {{tutores}}/{{tutorId}}
+
+### Consultar disponibilidad semanal (semana actual = 0)
+GET {{tutores}}/{{tutorId}}/disponibilidad?semana=0
+
+### Consultar disponibilidad semanal (semana siguiente = 1)
+GET {{tutores}}/{{tutorId}}/disponibilidad?semana=1
+
+### Consultar disponibilidad por rango explícito de fechas
+GET {{tutores}}/u-024/disponibilidad?desde=2026-10-19&hasta=2026-10-24
+
+### Caso de error 400: parámetro inválido
+GET {{tutores}}?modalidad=invalida
+
+### Caso de error 404: tutor inactivo o inexistente
+GET {{tutores}}/u-026

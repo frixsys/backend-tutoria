@@ -62,22 +62,22 @@ Para editar, `PATCH` acepta uno o más campos entre `puntaje`, `aspectos` y `com
 
 | Archivo | Cambio |
 | --- | --- |
-| [`app.js`](app.js) | Monta las rutas de HU-6 y mantiene las rutas de verificación de estado. |
-| [`valoraciones.routes.js`](src/routes/valoraciones.routes.js) | Define las seis rutas de la API y aplica el middleware de estudiante donde corresponde. |
-| [`valoraciones.controller.js`](src/controllers/valoraciones.controller.js) | Recibe las solicitudes, llama al servicio y envía los códigos y cuerpos HTTP. Reenvía errores al manejador global. |
-| [`valoraciones.service.js`](src/services/valoraciones.service.js) | Valida las entradas, comprueba la titularidad y el plazo, gestiona las transacciones y construye las estadísticas y el ranking. |
-| [`valoraciones.repository.js`](src/repositories/valoraciones.repository.js) | Reutiliza `RepositoryBase` y consulta valoraciones, sesiones, usuarios, perfiles y cursos. Agrupa los puntajes por tutor en PostgreSQL para el ranking. |
-| [`RepositoryBase.js`](src/repositories/RepositoryBase.js) | Admite opciones en `create` para pasar una transacción. Los usos existentes pueden seguir llamándolo con un solo argumento. |
-| [`estudianteAutenticado.js`](src/middlewares/estudianteAutenticado.js) | Verifica el JWT y comprueba la identidad, el estado y el rol del usuario. |
-| [`errorHttp.js`](src/utils/errorHttp.js) | Crea errores con código HTTP para el manejador de errores existente. |
-| [`Sesion.js`](src/models/Sesion.js) | Define la tabla `sesiones` con código, tutor, estudiante, curso y estado. |
-| [`CierreSesion.js`](src/models/CierreSesion.js) | Define la tabla `cierres_sesion` con la asistencia, el estado final y la fecha del cierre. |
-| [`Valoracion.js`](src/models/Valoracion.js) | Define la tabla `valoraciones` con sesión única, autor, puntajes, comentario, vencimiento y marcas de tiempo. |
-| [`relaciones.js`](src/models/relaciones.js) | Registra y vincula los modelos de sesión, cierre y valoración con el modelo de usuario existente. |
-| [`valoraciones.test.js`](src/tests/valoraciones.test.js) | Agrega las pruebas de integración por HTTP contra PostgreSQL. |
-| [`pruebas.http`](src/tests/pruebas.http) | Incluye ejemplos para REST Client en Visual Studio Code. |
-| [`package.json`](package.json) | Agrega el comando `npm run test:hu6`. |
-| [`README.md`](README.md) | Describe la configuración local, las rutas de HU-6 y cómo ejecutar las pruebas. |
+| [`app.js`](../app.js) | Monta las rutas de HU-6 y mantiene las rutas de verificación de estado. |
+| [`valoraciones.routes.js`](../src/routes/valoraciones.routes.js) | Define las seis rutas de la API y aplica el middleware de estudiante donde corresponde. |
+| [`valoraciones.controller.js`](../src/controllers/valoraciones.controller.js) | Recibe las solicitudes, llama al servicio y envía los códigos y cuerpos HTTP. Reenvía errores al manejador global. |
+| [`valoraciones.service.js`](../src/services/valoraciones.service.js) | Valida las entradas, comprueba la titularidad y el plazo, gestiona las transacciones y construye las estadísticas y el ranking. |
+| [`valoraciones.repository.js`](../src/repositories/valoraciones.repository.js) | Reutiliza `RepositoryBase` y consulta valoraciones, sesiones, usuarios, perfiles y cursos. Agrupa los puntajes por tutor en PostgreSQL para el ranking. |
+| [`RepositoryBase.js`](../src/repositories/RepositoryBase.js) | Admite opciones en `create` para pasar una transacción. Los usos existentes pueden seguir llamándolo con un solo argumento. |
+| [`estudianteAutenticado.js`](../src/middlewares/estudianteAutenticado.js) | Verifica el JWT y comprueba la identidad, el estado y el rol del usuario. |
+| [`errorHttp.js`](../src/utils/errorHttp.js) | Crea errores con código HTTP para el manejador de errores existente. |
+| [`Sesion.js`](../src/models/Sesion.js) | Define la tabla `sesiones` con código, tutor, estudiante, curso y estado. |
+| [`CierreSesion.js`](../src/models/CierreSesion.js) | Define la tabla `cierres_sesion` con la asistencia, el estado final y la fecha del cierre. |
+| [`Valoracion.js`](../src/models/Valoracion.js) | Define la tabla `valoraciones` con sesión única, autor, puntajes, comentario, vencimiento y marcas de tiempo. |
+| [`relaciones.js`](../src/models/relaciones.js) | Registra y vincula los modelos de sesión, cierre y valoración con el modelo de usuario existente. |
+| [`valoraciones.test.js`](../src/tests/valoraciones.test.js) | Agrega las pruebas de integración por HTTP contra PostgreSQL. |
+| [`pruebas.http`](../src/tests/pruebas.http) | Incluye ejemplos para REST Client en Visual Studio Code. |
+| [`package.json`](../package.json) | Agrega el comando `npm run test:hu6`. |
+| [`README.md`](../README.md) | Describe la configuración local, las rutas de HU-6 y cómo ejecutar las pruebas. |
 
 ## Pruebas realizadas
 
@@ -93,4 +93,4 @@ npm run test:hu6
 
 ## Integración con las demás historias
 
-La entrega corresponde al backend. Para enviar una valoración desde el frontend se necesita un JWT emitido por HU-1 y una sesión y su cierre persistidos por HU-4/HU-5. Los nuevos modelos guardan los campos que HU-6 consulta para verificar esos datos. Para probar manualmente con REST Client, configura el token de un estudiante en `HU6_TOKEN` y ajusta los identificadores de sesión, tutor y valoración a los registros de tu base de datos. [Ejemplos HTTP](src/tests/pruebas.http)
+La entrega corresponde al backend. Para enviar una valoración desde el frontend se necesita un JWT emitido por HU-1 y una sesión y su cierre persistidos por HU-4/HU-5. Los nuevos modelos guardan los campos que HU-6 consulta para verificar esos datos. Para probar manualmente con REST Client, configura el token de un estudiante en `HU6_TOKEN` y ajusta los identificadores de sesión, tutor y valoración a los registros de tu base de datos. [Ejemplos HTTP](../src/tests/pruebas.http)
