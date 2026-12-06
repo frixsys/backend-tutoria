@@ -4,6 +4,7 @@ import PerfilTutor from './PerfilTutor.js';
 import CursoTutor from './CursoTutor.js';
 import BloqueDisponibilidad from './BloqueDisponibilidad.js';
 import Sesion from './Sesion.js';
+import TrazabilidadSesion from './TrazabilidadSesion.js';
 import CierreSesion from './CierreSesion.js';
 import Valoracion from './Valoracion.js';
 
@@ -66,8 +67,41 @@ BloqueDisponibilidad.belongsTo(Usuario, {
   as: 'tutor',
 });
 
-Sesion.belongsTo(Usuario, { foreignKey: 'tutorId', as: 'tutor', onDelete: 'RESTRICT' });
-Sesion.belongsTo(Usuario, { foreignKey: 'estudianteId', as: 'estudiante', onDelete: 'RESTRICT' });
+// Usuario <-> Sesion (HU-4): una persona participa como tutor o como estudiante
+Usuario.hasMany(Sesion, {
+  foreignKey: 'tutorId',
+  sourceKey: 'id',
+  as: 'sesionesComoTutor',
+});
+Usuario.hasMany(Sesion, {
+  foreignKey: 'estudianteId',
+  sourceKey: 'id',
+  as: 'sesionesComoEstudiante',
+});
+Sesion.belongsTo(Usuario, {
+  foreignKey: 'tutorId',
+  targetKey: 'id',
+  as: 'tutor',
+});
+Sesion.belongsTo(Usuario, {
+  foreignKey: 'estudianteId',
+  targetKey: 'id',
+  as: 'estudiante',
+});
+
+// Sesion <-> TrazabilidadSesion (HU-4): historial de eventos de cada sesión
+Sesion.hasMany(TrazabilidadSesion, {
+  foreignKey: 'sesionId',
+  sourceKey: 'id',
+  as: 'trazabilidad',
+  onDelete: 'CASCADE',
+});
+TrazabilidadSesion.belongsTo(Sesion, {
+  foreignKey: 'sesionId',
+  targetKey: 'id',
+  as: 'sesion',
+});
+
 Sesion.hasOne(CierreSesion, { foreignKey: 'sesionCodigo', as: 'cierre', onDelete: 'CASCADE' });
 CierreSesion.belongsTo(Sesion, { foreignKey: 'sesionCodigo', as: 'sesion' });
 Sesion.hasOne(Valoracion, { foreignKey: 'sesionCodigo', as: 'valoracion', onDelete: 'RESTRICT' });
@@ -83,6 +117,7 @@ export {
   Sesion,
   CierreSesion,
   Valoracion,
+  TrazabilidadSesion,
 };
 
 export default {
@@ -94,4 +129,5 @@ export default {
   Sesion,
   CierreSesion,
   Valoracion,
+  TrazabilidadSesion,
 };

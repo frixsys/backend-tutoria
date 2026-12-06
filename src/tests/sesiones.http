@@ -1,0 +1,123 @@
+### ============================================================================
+### Pruebas manuales de la API de sesiones (HU-4) — extensión "REST Client" de VS Code
+### ============================================================================
+### Antes de empezar:
+###   1. npm run migrate          (crea las tablas y carga los datos semilla)
+###   2. npm run dev
+###   3. Genera un token por persona y pégalo abajo:
+###        npm run token -- u-101   → Joaquín (estudiante)
+###        npm run token -- u-003   → Sebastián (tutor)
+###        npm run token -- u-102   → Antonella (estudiante, para probar permisos)
+###   4. Cambia @fechaLibre por una fecha futura de lunes a sábado.
+
+@base = http://localhost:3001/api/sesiones
+@tokenJoaquin = PEGA_AQUI_EL_TOKEN_DE_u-101
+@tokenSebastian = PEGA_AQUI_EL_TOKEN_DE_u-003
+@tokenAntonella = PEGA_AQUI_EL_TOKEN_DE_u-102
+@fechaLibre = 2026-12-22
+
+### 1. Bloques ocupados de un tutor (público, sin token)
+GET {{base}}/ocupados?tutorId=u-003
+
+### 2. Mis sesiones como estudiante
+GET {{base}}?rol=estudiante
+Authorization: Bearer {{tokenJoaquin}}
+
+### 3. Mis sesiones como tutor, solo las pendientes
+GET {{base}}?rol=tutor&estado=pendiente
+Authorization: Bearer {{tokenSebastian}}
+
+### 4. Detalle de una sesión (solo para sus participantes)
+GET {{base}}/TU-2026-0184
+Authorization: Bearer {{tokenJoaquin}}
+
+### 5. Sin token → 401
+GET {{base}}
+
+### 6. Una tercera persona no puede ver la sesión → 403
+GET {{base}}/TU-2026-0184
+Authorization: Bearer {{tokenAntonella}}
+
+### 7. Solicitar una sesión → 201 (anota el código que devuelve)
+POST {{base}}
+Authorization: Bearer {{tokenJoaquin}}
+Content-Type: application/json
+
+{
+  "tutorId": "u-003",
+  "curso": { "codigo": "MA101" },
+  "tema": "Series y sucesiones",
+  "modalidad": "remota",
+  "fecha": "{{fechaLibre}}",
+  "horaInicio": "16:00",
+  "horaFin": "17:00"
+}
+
+### 8. Solicitud con datos inválidos → 422 con errores por campo
+POST {{base}}
+Authorization: Bearer {{tokenJoaquin}}
+Content-Type: application/json
+
+{
+  "tutorId": "u-003",
+  "curso": { "codigo": "MA101" },
+  "tema": "corto",
+  "modalidad": "chat",
+  "fecha": "{{fechaLibre}}",
+  "horaInicio": "16:00",
+  "horaFin": "17:00"
+}
+
+### 9. Solicitud que choca con una sesión programada → 409 SOLAPAMIENTO_*
+###    (repite la 7 con el mismo bloque: la solicitud pendiente de Joaquín ya ocupa esa hora)
+POST {{base}}
+Authorization: Bearer {{tokenJoaquin}}
+Content-Type: application/json
+
+{
+  "tutorId": "u-003",
+  "curso": { "codigo": "FI202" },
+  "tema": "Dinámica de rotación",
+  "modalidad": "remota",
+  "fecha": "{{fechaLibre}}",
+  "horaInicio": "16:00",
+  "horaFin": "17:00"
+}
+
+### 10. El tutor acepta la solicitud (cambia el código por el de la petición 7) → 200 programada
+POST {{base}}/TU-2026-0215/aceptar
+Authorization: Bearer {{tokenSebastian}}
+
+### 11. Un estudiante no puede aceptar → 403
+POST {{base}}/TU-2026-0215/aceptar
+Authorization: Bearer {{tokenJoaquin}}
+
+### 12. El tutor rechaza una solicitud pendiente (el motivo es obligatorio) → 200 o 422
+POST {{base}}/TU-2026-0205/rechazar
+Authorization: Bearer {{tokenSebastian}}
+Content-Type: application/json
+
+{ "motivo": "Ese día tengo examen parcial y no podré atender." }
+
+### 13. El tutor propone otro horario → 200 horario-propuesto
+POST {{base}}/TU-2026-0206/proponer-horario
+Authorization: Bearer {{tokenSebastian}}
+Content-Type: application/json
+
+{
+  "fecha": "{{fechaLibre}}",
+  "horaInicio": "17:00",
+  "mensaje": "Ese día tengo laboratorio. ¿Te sirve este otro horario?"
+}
+
+### 14. El estudiante acepta la propuesta → 200 programada con el nuevo horario
+POST {{base}}/TU-2026-0206/propuesta/aceptar
+Authorization: Bearer {{tokenJoaquin}}
+
+### 15. El estudiante rechaza la propuesta → 200 (la solicitud se cancela)
+POST {{base}}/TU-2026-0198/propuesta/rechazar
+Authorization: Bearer {{tokenJoaquin}}
+
+### 16. Cancelar una sesión (programada: hasta 12 horas antes) → 200 o 422 FUERA_DE_VENTANA
+POST {{base}}/TU-2026-0184/cancelar
+Authorization: Bearer {{tokenJoaquin}}
