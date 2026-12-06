@@ -1,6 +1,8 @@
 import 'dotenv/config';
 import jwt from 'jsonwebtoken';
 import { sequelize, Sesion, Usuario } from '../models/relaciones.js';
+import agendaRepository from '../repositories/sesiones.repository.js';
+import { generarCodigo } from '../services/reglasSesion.js';
 import migrarEsquemaHu5 from './migrate-esquema-hu5.js';
 
 const tutor = {
@@ -27,14 +29,20 @@ function horario(diferenciaMin, ahora) {
 async function cargar() {
   await migrarEsquemaHu5();
   const ahora = Date.now();
-  const casos = [
-    ['TU-HU5-PROGRAMADA', -30, 'programada', 'Ejercicios de integrales por partes'],
-    ['TU-HU5-AUSENCIA', -90, 'programada', 'Repaso para el examen'],
-    ['TU-HU5-FUTURA', 1440, 'programada', 'Ejercicios de práctica'],
-    ['TU-HU5-CANCELADA', -60, 'cancelada', 'Revisión de ejercicios'],
-    ['TU-HU5-VENCIDA', -4 * 1440, 'programada', 'Consulta de la semana anterior'],
+  const ejemplos = [
+    [9001, -30, 'programada', 'Ejercicios de integrales por partes'],
+    [9002, -90, 'programada', 'Repaso para el examen'],
+    [9003, 1440, 'programada', 'Ejercicios de práctica'],
+    [9004, -60, 'cancelada', 'Revisión de ejercicios'],
+    [9005, -4 * 1440, 'programada', 'Consulta de la semana anterior'],
   ];
-  await sequelize.transaction(async transaction => {
+  const casos = ejemplos.map(([numero, ...datos]) => [generarCodigo(numero, '2026'), ...datos]);
+  await agendaRepository.transaccion(async transaction => {
+    // La agenda genera el código desde esta misma secuencia.
+    await sequelize.query(`
+      SELECT setval(secuencia, GREATEST(:ultimo, COALESCE(pg_sequence_last_value(secuencia), 1)))
+      FROM (SELECT pg_get_serial_sequence('sesiones', 'id')::regclass AS secuencia) AS agenda
+    `, { transaction, replacements: { ultimo: Math.max(...ejemplos.map(([numero]) => numero)) } });
     for (const persona of participantes) {
       await Usuario.findOrCreate({ where: { id: persona.id }, defaults: persona, transaction });
     }

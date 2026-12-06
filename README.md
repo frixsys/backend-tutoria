@@ -25,7 +25,7 @@ HU-4 y HU-5 comparten `/api/sesiones`, el modelo de agenda y `trazabilidad_sesio
 
 ### Prueba local
 
-1. Configura una base PostgreSQL de desarrollo y `JWT_SECRET`. Ejecuta `npm run seed:hu5` para cargar las cuentas de Sebastián y Joaquín y las sesiones de ejemplo. `TU-HU5-PROGRAMADA` comienza con el bloque ya terminado y está lista para cerrarse. Los datos existentes se conservan al volver a ejecutar la semilla.
+1. Configura una base PostgreSQL de desarrollo y `JWT_SECRET`. Ejecuta `npm run seed:hu5` para cargar las cuentas de Sebastián y Joaquín y las sesiones de ejemplo. `TU-2026-9001` comienza con el bloque ya terminado y está lista para cerrarse. Los datos existentes se conservan al volver a ejecutar la semilla.
 2. Inicia el backend con `npm run dev`. Genera un token temporal con `npm run token:hu5 -- u-003` para Sebastián o `npm run token:hu5 -- u-101` para Joaquín.
 3. En el frontend, configura `VITE_HU5_API_URL=http://localhost:3001` en `.env.local` antes de iniciar Vite. Ingresa con una de las cuentas de prueba. Abre `/sesiones/pruebas`, guarda el token de esa cuenta y vuelve a `/sesiones`.
 4. Como tutor, guarda un borrador y confirma el cierre. Como estudiante, comprueba el historial, las notas y los enlaces. La semilla incluye sesiones para probar inasistencia, bloque futuro, plazo vencido y cancelación.
