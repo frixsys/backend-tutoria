@@ -5,6 +5,7 @@ import CursoTutor from './CursoTutor.js';
 import BloqueDisponibilidad from './BloqueDisponibilidad.js';
 import Sesion from './Sesion.js';
 import CierreSesion from './CierreSesion.js';
+import MaterialSesion from './MaterialSesion.js';
 import Valoracion from './Valoracion.js';
 
 /**
@@ -70,6 +71,8 @@ Sesion.belongsTo(Usuario, { foreignKey: 'tutorId', as: 'tutor', onDelete: 'RESTR
 Sesion.belongsTo(Usuario, { foreignKey: 'estudianteId', as: 'estudiante', onDelete: 'RESTRICT' });
 Sesion.hasOne(CierreSesion, { foreignKey: 'sesionCodigo', as: 'cierre', onDelete: 'CASCADE' });
 CierreSesion.belongsTo(Sesion, { foreignKey: 'sesionCodigo', as: 'sesion' });
+Sesion.hasMany(MaterialSesion, { foreignKey: 'sesionCodigo', as: 'materiales', onDelete: 'CASCADE' });
+MaterialSesion.belongsTo(Sesion, { foreignKey: 'sesionCodigo', as: 'sesion' });
 Sesion.hasOne(Valoracion, { foreignKey: 'sesionCodigo', as: 'valoracion', onDelete: 'RESTRICT' });
 Valoracion.belongsTo(Sesion, { foreignKey: 'sesionCodigo', as: 'sesion' });
 Valoracion.belongsTo(Usuario, { foreignKey: 'autorId', as: 'autor', onDelete: 'RESTRICT' });
@@ -82,6 +85,7 @@ export {
   BloqueDisponibilidad,
   Sesion,
   CierreSesion,
+  MaterialSesion,
   Valoracion,
 };
 
@@ -93,5 +97,6 @@ export default {
   BloqueDisponibilidad,
   Sesion,
   CierreSesion,
+  MaterialSesion,
   Valoracion,
 };

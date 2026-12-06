@@ -5,6 +5,33 @@ Backend de Tutorías entre Pares con Express, Sequelize y PostgreSQL.
 
 Instala las dependencias con `npm ci`. Copia `.env.example` a `.env`, apunta las variables `DB_*` a una base de datos PostgreSQL y configura `JWT_SECRET`. Arranca con `npm run dev`. El servidor crea las tablas que falten. `npm run migrate` carga los usuarios, perfiles, cursos y bloques semilla existentes.
 
+## HU-5 Desarrollo y cierre
+
+Las rutas usan el prefijo `/api/sesiones` y un token Bearer con `sub` igual al ID del usuario. El servidor comprueba el rol y la participación en PostgreSQL.
+
+| Ruta | Acción |
+| --- | --- |
+| `GET /hu5?rol=tutor&curso=MA101&desde=2026-12-01&hasta=2026-12-31&estado=realizada` | Consulta las sesiones propias. Los filtros son opcionales y el rol predeterminado es estudiante. |
+| `GET /:codigo/hu5?rol=estudiante` | Consulta el cierre y los materiales de una sesión propia. |
+| `PUT /:codigo/hu5/borrador` | El tutor asignado guarda asistencia, duración, notas y pendientes parciales. |
+| `POST /:codigo/hu5/cierre` | El tutor asignado confirma el cierre dentro de las 72 h posteriores al bloque, en hora de Lima. |
+| `POST /:codigo/hu5/materiales` | Agrega un material con `titulo`, `url` HTTP/HTTPS y `descripcion` opcional. |
+| `PUT /:codigo/hu5/materiales/:id` y `DELETE /:codigo/hu5/materiales/:id` | Edita o quita un material de la sesión. |
+| `GET /hu5/resumen` | Devuelve minutos, sesiones realizadas, desglose por curso y cierres por mes del tutor autenticado. Admite filtros por curso y fechas. |
+
+El cierre usa `asistenciaEstudiante`, `asistenciaTutor`, `duracionRealMin`, `notas` y `temasPendientes`. La API calcula el desenlace. Una realizada requiere notas y una duración de 15 a 240 minutos en pasos de 15. Una inasistencia suma cero minutos. Al confirmar se guardan el cierre, el estado de `sesiones` y la trazabilidad en una transacción. El estudiante ve las notas al publicarse el cierre y puede consultar los enlaces compartidos. Las sesiones canceladas conservan el material en lectura.
+
+Para la integración con HU-4, las sesiones comparten `codigo`, participantes, curso, fecha, horario y estado. HU-5 requiere `fecha` y `horaFin` de la sesión programada y actualiza la misma fila que consulta la agenda. HU-6 consume `estado`, `finalizado`, `estadoFinal`, asistencia y `cerradoEn` para habilitar una valoración. Al arrancar, el servidor amplía las tablas existentes conservando los registros previos.
+
+### Prueba local
+
+1. Configura una base PostgreSQL de desarrollo y `JWT_SECRET`. Ejecuta `npm run seed:hu5` para cargar las cuentas de Sebastián y Joaquín y las sesiones de ejemplo. La primera sesión comienza como programada con el bloque ya terminado. Los datos existentes se conservan al volver a ejecutar la semilla.
+2. Inicia el backend con `npm run dev`. Genera un token temporal con `npm run token:hu5 -- u-003` para Sebastián o `npm run token:hu5 -- u-101` para Joaquín.
+3. En el frontend, configura `VITE_HU5_API_URL=http://localhost:3001` en `.env.local` antes de iniciar Vite. Ingresa con una de las cuentas de prueba. Abre `/sesiones/pruebas`, guarda el token de esa cuenta y vuelve a `/sesiones`.
+4. Como tutor, guarda un borrador y confirma el cierre. Como estudiante, comprueba el historial, las notas y los enlaces. La semilla incluye sesiones para probar inasistencia, bloque futuro, plazo vencido y cancelación.
+
+Ejecuta `npm run test:hu5` con una base de pruebas configurada. La suite verifica permisos, borrador privado, concurrencia, materiales, filtros, horas y compatibilidad con Valoraciones.
+
 ## HU-6 Valoraciones
 
 Todas las rutas de la tabla usan el prefijo `/api/valoraciones`. Las rutas de estudiante requieren `Authorization: Bearer <token>`. El token se firma con HS256 y el `JWT_SECRET` del servidor, incluye en `sub` el `Usuario.id` y requiere un `exp` vigente. La API comprueba el estado y el rol en PostgreSQL.

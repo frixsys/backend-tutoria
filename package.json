@@ -8,6 +8,9 @@
     "dev": "node --watch index.js",
     "start": "node index.js",
     "migrate": "node src/data/migrate-all.js",
+    "seed:hu5": "node src/data/seed-hu5.js seed",
+    "token:hu5": "node src/data/seed-hu5.js token",
+    "test:hu5": "node --test src/tests/hu5.test.js",
     "test:hu6": "node --test src/tests/valoraciones.test.js"
   },
   "dependencies": {
