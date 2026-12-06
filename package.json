@@ -8,6 +8,7 @@
     "dev": "node --watch index.js",
     "start": "node index.js",
     "migrate": "node src/data/migrate-all.js",
+    "test:hu3": "node --test src/tests/directorio.test.js",
     "test:hu6": "node --test src/tests/valoraciones.test.js"
   },
   "dependencies": {
