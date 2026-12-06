@@ -6,6 +6,7 @@ import BloqueDisponibilidad from './BloqueDisponibilidad.js';
 import Sesion from './Sesion.js';
 import TrazabilidadSesion from './TrazabilidadSesion.js';
 import CierreSesion from './CierreSesion.js';
+import MaterialSesion from './MaterialSesion.js';
 import Valoracion from './Valoracion.js';
 
 /**
@@ -104,6 +105,8 @@ TrazabilidadSesion.belongsTo(Sesion, {
 
 Sesion.hasOne(CierreSesion, { foreignKey: 'sesionCodigo', as: 'cierre', onDelete: 'CASCADE' });
 CierreSesion.belongsTo(Sesion, { foreignKey: 'sesionCodigo', as: 'sesion' });
+Sesion.hasMany(MaterialSesion, { foreignKey: 'sesionCodigo', as: 'materiales', onDelete: 'CASCADE' });
+MaterialSesion.belongsTo(Sesion, { foreignKey: 'sesionCodigo', as: 'sesion' });
 Sesion.hasOne(Valoracion, { foreignKey: 'sesionCodigo', as: 'valoracion', onDelete: 'RESTRICT' });
 Valoracion.belongsTo(Sesion, { foreignKey: 'sesionCodigo', as: 'sesion' });
 Valoracion.belongsTo(Usuario, { foreignKey: 'autorId', as: 'autor', onDelete: 'RESTRICT' });
@@ -116,6 +119,7 @@ export {
   BloqueDisponibilidad,
   Sesion,
   CierreSesion,
+  MaterialSesion,
   Valoracion,
   TrazabilidadSesion,
 };
@@ -128,6 +132,7 @@ export default {
   BloqueDisponibilidad,
   Sesion,
   CierreSesion,
+  MaterialSesion,
   Valoracion,
   TrazabilidadSesion,
 };

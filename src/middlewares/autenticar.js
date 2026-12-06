@@ -1,6 +1,6 @@
 import jwt from 'jsonwebtoken';
 import { Usuario } from '../models/relaciones.js';
-import ErrorNegocio from '../services/ErrorNegocio.js';
+import ErrorNegocio from '../services/errorNegocio.js';
 import asyncHandler from './asyncHandler.js';
 
 /**

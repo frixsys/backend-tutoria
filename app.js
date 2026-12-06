@@ -3,6 +3,8 @@ import cors from 'cors';
 import errorHandler from './src/middlewares/errorHandler.js';
 import tutoresRoutes from './src/routes/tutores.routes.js';
 import valoracionesRoutes from './src/routes/valoraciones.routes.js';
+import hu5Routes from './src/routes/hu5.routes.js';
+import sesionesRoutes from './src/routes/sesiones.routes.js';
 
 const app = express();
 
@@ -31,7 +33,9 @@ app.get('/api/health', verificarEstado);
 // app.use('/api/usuarios', usuariosRoutes);     // HU-1 / HU-7: Cuentas y gestión de usuarios
 // app.use('/api/tutores', tutoresRoutes);       // HU-2 / HU-3: Perfil, disponibilidad y directorio
 app.use('/api/tutores', tutoresRoutes);
-// app.use('/api/sesiones', sesionesRoutes);     // HU-4 / HU-5: Agenda, desarrollo y cierre
+// Las rutas específicas de HU-5 preceden al detalle /:codigo de la agenda.
+app.use('/api/sesiones', hu5Routes);
+app.use('/api/sesiones', sesionesRoutes);
 app.use('/api/valoraciones', valoracionesRoutes);
 
 // Manejador global de errores HTTP (siempre al final de la cadena)
