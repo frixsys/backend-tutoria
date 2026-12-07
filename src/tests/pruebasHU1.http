@@ -1,0 +1,195 @@
+
+@baseUrl = http://localhost:3001/api
+@correo = prueba.hu1@aloe.ulima.edu.pe
+@contrasena = Prueba123*
+@nuevaContrasena = Prueba456*
+
+### 1. Verificar estado del servidor
+GET {{baseUrl}}/health
+
+
+### 2. Registrar estudiante
+POST {{baseUrl}}/auth/registro
+Content-Type: application/json
+
+{
+  "nombres": "Estudiante",
+  "apellidos": "De Prueba",
+  "correo": "{{correo}}",
+  "contrasena": "{{contrasena}}",
+  "confirmacion": "{{contrasena}}",
+  "carrera": "Ingeniería de Sistemas",
+  "ciclo": 6
+}
+
+
+### 3. Iniciar sesion
+# @name login
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "correo": "{{correo}}",
+  "contrasena": "{{contrasena}}"
+}
+
+
+### 4. Consultar identidad
+GET {{baseUrl}}/auth/me
+Authorization: Bearer {{login.response.body.$.token}}
+
+
+### 5. Consultar mi cuenta
+GET {{baseUrl}}/usuarios/me
+Authorization: Bearer {{login.response.body.$.token}}
+
+
+### 6. Actualizar datos personales
+PATCH {{baseUrl}}/usuarios/me
+Authorization: Bearer {{login.response.body.$.token}}
+Content-Type: application/json
+
+{
+  "nombres": "Estudiante Actualizado",
+  "ciclo": 7,
+  "celular": "987654321"
+}
+
+
+### 7. Cambiar contrasena
+PATCH {{baseUrl}}/usuarios/me/contrasena
+Authorization: Bearer {{login.response.body.$.token}}
+Content-Type: application/json
+
+{
+  "actual": "{{contrasena}}",
+  "nueva": "{{nuevaContrasena}}",
+  "confirmacion": "{{nuevaContrasena}}"
+}
+
+
+### 8. Iniciar sesion con la nueva contrasena
+# @name nuevoLogin
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "correo": "{{correo}}",
+  "contrasena": "{{nuevaContrasena}}"
+}
+
+
+### 9. Cerrar sesion
+POST {{baseUrl}}/auth/logout
+Authorization: Bearer {{nuevoLogin.response.body.$.token}}
+
+
+### =================================
+### PRUEBAS DE ERRORES Y VALIDACIONES
+### =================================
+
+
+### 10. Registrar correo duplicado
+POST {{baseUrl}}/auth/registro
+Content-Type: application/json
+
+{
+  "nombres": "Estudiante",
+  "apellidos": "De Prueba",
+  "correo": "{{correo}}",
+  "contrasena": "{{contrasena}}",
+  "confirmacion": "{{contrasena}}",
+  "carrera": "Ingeniería de Sistemas",
+  "ciclo": 6
+}
+
+
+### 11. Registrar correo no institucional
+POST {{baseUrl}}/auth/registro
+Content-Type: application/json
+
+{
+  "nombres": "Estudiante",
+  "apellidos": "De Prueba",
+  "correo": "prueba@gmail.com",
+  "contrasena": "{{contrasena}}",
+  "confirmacion": "{{contrasena}}",
+  "carrera": "Ingeniería de Sistemas",
+  "ciclo": 6
+}
+
+
+### 12. Iniciar sesion con contrasena incorrecta
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "correo": "{{correo}}",
+  "contrasena": "Incorrecta123"
+}
+
+
+### 13. Consultar cuenta sin autenticacion
+GET {{baseUrl}}/usuarios/me
+
+
+### 14. Consultar cuenta con token invalido
+GET {{baseUrl}}/usuarios/me
+Authorization: Bearer token_invalido
+
+
+### 15. Intentar modificar el rol sin permiso
+PATCH {{baseUrl}}/usuarios/me
+Authorization: Bearer {{nuevoLogin.response.body.$.token}}
+Content-Type: application/json
+
+{
+  "rol": ["coordinador"]
+}
+
+### 16. Solicitar recuperacion de contrasena
+POST {{baseUrl}}/auth/recuperar
+Content-Type: application/json
+
+{
+  "correo": "{{correo}}"
+}
+### 17. Restablecer contrasena
+POST {{baseUrl}}/auth/restablecer
+Content-Type: application/json
+
+{
+  "token": "bb34629fa19489fd01861b48398078518ca3caaf628f3f092c19b299eb07d176",
+  "nueva": "Recuperada123*",
+  "confirmacion": "Recuperada123*"
+}
+### 18. Iniciar sesion con contrasena recuperada
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "correo": "{{correo}}",
+  "contrasena": "Recuperada123*"
+}
+### 19. Registrar coordinador por invitacion
+POST {{baseUrl}}/auth/registro-coordinador
+Content-Type: application/json
+
+{
+  "token": "27bdcc9403e2d38a85066baa3c0c565b30ff08fc8e76cfe699ad49619395a98f",
+  "correo": "coordinador.prueba@ulima.edu.pe",
+  "nombres": "Coordinador",
+  "apellidos": "De Prueba",
+  "contrasena": "Coord123*",
+  "confirmacion": "Coord123*"
+}
+
+
+### 20. Iniciar sesion como coordinador
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "correo": "coordinador.prueba@ulima.edu.pe",
+  "contrasena": "Coord123*"
+}

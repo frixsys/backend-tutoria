@@ -1,4 +1,4 @@
-import ErrorNegocio from './ErrorNegocio.js';
+import ErrorNegocio from './errorNegocio.js';
 import {
     ESTADOS,
     ESTADOS_VALIDOS,

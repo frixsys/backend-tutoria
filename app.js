@@ -5,6 +5,9 @@ import tutoresRoutes from './src/routes/tutores.routes.js';
 import valoracionesRoutes from './src/routes/valoraciones.routes.js';
 import sesionesRoutes from './src/routes/sesiones.routes.js';
 import authDemoRoutes from './src/routes/authDemo.routes.js';
+import autenticacionRoutes from './src/routes/autenticacion.routes.js';
+import usuariosRoutes from './src/routes/usuarios.routes.js';
+import hu5Routes from './src/routes/hu5.routes.js';
 
 const app = express();
 
@@ -27,7 +30,7 @@ app.get('/', verificarEstado);
 app.get('/api/health', verificarEstado);
 
 // ============================================================================
-// Montaje futuro de rutas por Historia Funcional (HU-1 a HU-6)
+// Rutas por historia funcional
 // ============================================================================
 // app.use('/api/auth', authRoutes);             // HU-1: Autenticación y acceso
 app.use('/api/auth', authDemoRoutes);            // Token de demostración (se reemplaza con HU-1)
@@ -35,6 +38,11 @@ app.use('/api/auth', authDemoRoutes);            // Token de demostración (se r
 // app.use('/api/tutores', tutoresRoutes);       // HU-2 / HU-3: Perfil, disponibilidad y directorio
 app.use('/api/tutores', tutoresRoutes);
 app.use('/api/sesiones', sesionesRoutes);     // HU-4 / HU-5: Agenda, desarrollo y cierre
+app.use('/api/auth', autenticacionRoutes);
+app.use('/api/usuarios', usuariosRoutes);
+app.use('/api/tutores', tutoresRoutes);
+// Las rutas específicas de HU-5 preceden al detalle /:codigo de la agenda.
+app.use('/api/sesiones', hu5Routes);
 app.use('/api/valoraciones', valoracionesRoutes);
 
 // Manejador global de errores HTTP (siempre al final de la cadena)
