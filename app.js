@@ -11,6 +11,7 @@ import usuariosRoutes from './src/routes/usuarios.routes.js';
 import cierresRoutes from './src/routes/cierres.routes.js';
 
 const app = express();
+app.set('trust proxy', 1);
 
 function obtenerOrigenesPermitidos() {
   return (process.env.FRONTEND_URL || 'http://localhost:5173')

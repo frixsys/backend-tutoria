@@ -7,7 +7,7 @@ import migrarEsquema from './src/data/migrate-esquema.js';
 const PORT = Number(process.env.PORT) || 3001;
 
 /**
- * Inicializa la conexión con PostgreSQL, sincroniza modelos y levanta el servidor HTTP.
+ * Inicializa la conexión con PostgreSQL, sincroniza modelos y levanta el servidor HTTP local.
  */
 async function main() {
   try {
@@ -26,4 +26,8 @@ async function main() {
   }
 }
 
-main();
+if (!process.env.VERCEL) {
+  main();
+}
+
+export default app;
