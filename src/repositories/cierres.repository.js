@@ -34,7 +34,7 @@ function condiciones(participante, { curso, desde, hasta, estado }) {
   };
 }
 
-class Hu5Repository extends RepositoryBase {
+class CierresRepository extends RepositoryBase {
   listar(participante, filtros) {
     return this.findAll({
       where: condiciones(participante, filtros),
@@ -92,4 +92,4 @@ class Hu5Repository extends RepositoryBase {
   }
 }
 
-export default new Hu5Repository(Sesion);
+export default new CierresRepository(Sesion);

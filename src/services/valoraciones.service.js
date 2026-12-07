@@ -1,5 +1,5 @@
-import { UniqueConstraintError } from 'sequelize';
-import { CierreSesion, Sesion, sequelize } from '../models/relaciones.js';
+import { UniqueConstraintError, col, fn } from 'sequelize';
+import { CierreSesion, PerfilTutor, Sesion, Valoracion, sequelize } from '../models/relaciones.js';
 import repository from '../repositories/valoraciones.repository.js';
 import errorHttp from '../utils/errorHttp.js';
 
@@ -55,6 +55,26 @@ function datosValoracion(body, creacion) {
   return datos;
 }
 
+async function sincronizarResumenTutor(tutorId, transaction) {
+  const [resumen] = await Valoracion.findAll({
+    attributes: [
+      [fn('AVG', col('Valoracion.puntaje')), 'promedio'],
+      [fn('COUNT', col('Valoracion.id')), 'totalResenas'],
+    ],
+    include: [{
+      model: Sesion,
+      as: 'sesion',
+      attributes: [],
+      where: { tutorId },
+    }],
+    raw: true,
+    transaction,
+  });
+  const totalResenas = Number(resumen?.totalResenas ?? 0);
+  const promedio = totalResenas > 0 ? Number(Number(resumen.promedio).toFixed(2)) : 0;
+  await PerfilTutor.update({ promedio, totalResenas }, { where: { tutorId }, transaction });
+}
+
 async function crear(autorId, body) {
   const datos = datosValoracion(body, true);
   const sesionCodigo = texto(body.sesionCodigo, 'sesionCodigo', 50);
@@ -77,12 +97,14 @@ async function crear(autorId, body) {
       if (editableHasta.getTime() < ahora) {
         throw errorHttp(409, 'El plazo para calificar la sesión venció.');
       }
-      return repository.create({
+      const creada = await repository.create({
         ...datos,
         sesionCodigo,
         autorId,
         editableHasta,
       }, { transaction });
+      await sincronizarResumenTutor(sesion.tutorId, transaction);
+      return creada;
     });
   } catch (error) {
     if (error instanceof UniqueConstraintError) throw errorHttp(409, 'La sesión ya tiene una valoración.');
@@ -105,7 +127,15 @@ function modificar(autorId, id, operacion) {
     if (valoracion.editableHasta.getTime() < Date.now()) {
       throw errorHttp(409, 'El plazo para modificar la valoración venció.');
     }
-    return operacion(valoracion, { transaction });
+    const sesion = await Sesion.findByPk(valoracion.sesionCodigo, {
+      attributes: ['tutorId'],
+      transaction,
+    });
+    const resultado = await operacion(valoracion, { transaction });
+    if (sesion?.tutorId) {
+      await sincronizarResumenTutor(sesion.tutorId, transaction);
+    }
+    return resultado;
   });
 }
 

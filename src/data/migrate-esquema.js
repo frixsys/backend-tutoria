@@ -83,19 +83,36 @@ async function copiarTrazabilidadAnterior(transaction) {
   }
 }
 
-export default function migrarEsquemaHu5() {
+async function ampliarUsuarios(interfaz, anteriores, opciones) {
+  if (!Object.hasOwn(anteriores, 'tokenVersion')) {
+    await interfaz.addColumn('usuarios', 'tokenVersion', {
+      type: DataTypes.INTEGER,
+      allowNull: false,
+      defaultValue: 0,
+    }, opciones);
+  }
+}
+
+export default function migrarEsquema() {
   const interfaz = sequelize.getQueryInterface();
   return sequelize.transaction(async (transaction) => {
     const opciones = { transaction };
     await sequelize.query('SELECT pg_advisory_xact_lock(2605, 5)', opciones);
     const tablas = await interfaz.showAllTables(opciones);
+    const usuarios = tablas.includes('usuarios') ? await interfaz.describeTable('usuarios', opciones) : null;
+    if (usuarios) await ampliarUsuarios(interfaz, usuarios, opciones);
     const sesiones = tablas.includes('sesiones') ? await interfaz.describeTable('sesiones', opciones) : null;
     if (sesiones) await ampliarSesiones(interfaz, sesiones, opciones);
     if (tablas.includes('cierres_sesion')) {
       await ampliarCierres(interfaz, await interfaz.describeTable('cierres_sesion', opciones), opciones);
     }
+    const faltantes = Object.values(sequelize.models).filter(
+      (modelo) => !tablas.includes(modelo.getTableName())
+    );
     // La FK de trazabilidad requiere que el id compartido exista antes de crear tablas.
-    await sequelize.sync({ alter: false, transaction });
+    if (faltantes.length > 0) {
+      await sequelize.sync({ alter: false, transaction });
+    }
     if (sesiones?.trazabilidad) await copiarTrazabilidadAnterior(transaction);
   });
 }

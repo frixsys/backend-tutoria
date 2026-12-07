@@ -1,4 +1,3 @@
-
 import { Router } from 'express';
 import controller from '../controllers/usuarios.controller.js';
 import usuarioAutenticado from '../middlewares/usuarioAutenticado.js';

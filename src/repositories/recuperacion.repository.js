@@ -1,4 +1,3 @@
-
 import { Op } from 'sequelize';
 
 import RepositoryBase from './RepositoryBase.js';
@@ -7,28 +6,25 @@ import Usuario from '../models/Usuario.js';
 import sequelize from '../config/database.js';
 
 class RecuperacionRepository extends RepositoryBase {
-
-  // Registra una solicitud de recuperacion.
+  // Registra una solicitud de recuperación.
   async registrarSolicitud(datos) {
     return this.create(datos);
   }
 
-  // Utiliza el token y actualiza la contrasena.
+  // Utiliza el token, actualiza la contraseña e invalida JWT previos.
   async restablecer(tokenHash, passwordHash) {
-
-    return sequelize.transaction(async transaction => {
-
+    return sequelize.transaction(async (transaction) => {
       const solicitud = await this.findOneWhere(
         {
           tokenHash,
           utilizado: false,
           expiraEn: {
-            [Op.gt]: new Date()
-          }
+            [Op.gt]: new Date(),
+          },
         },
         {
           transaction,
-          lock: transaction.LOCK.UPDATE
+          lock: transaction.LOCK.UPDATE,
         }
       );
 
@@ -38,7 +34,7 @@ class RecuperacionRepository extends RepositoryBase {
         solicitud.usuarioId,
         {
           transaction,
-          lock: transaction.LOCK.UPDATE
+          lock: transaction.LOCK.UPDATE,
         }
       );
 
@@ -47,7 +43,10 @@ class RecuperacionRepository extends RepositoryBase {
       }
 
       await usuario.update(
-        { passwordHash },
+        {
+          passwordHash,
+          tokenVersion: (usuario.tokenVersion ?? 0) + 1,
+        },
         { transaction }
       );
 
@@ -57,18 +56,15 @@ class RecuperacionRepository extends RepositoryBase {
         {
           where: {
             usuarioId: usuario.id,
-            utilizado: false
+            utilizado: false,
           },
-          transaction
+          transaction,
         }
       );
 
       return true;
-
     });
   }
 }
 
-export default new RecuperacionRepository(
-  RecuperacionContrasena
-);
+export default new RecuperacionRepository(RecuperacionContrasena);

@@ -8,7 +8,7 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const FRONTEND_DATA_DIR = process.env.RUTA_SEMILLA
   ? path.resolve(process.env.RUTA_SEMILLA)
-  : path.resolve(__dirname, '../../../frontend/src/data');
+  : path.resolve(__dirname, '../../../PROYECTO/src/data');
 
 export function leerSemillaJSON(nombreArchivo) {
   const ruta = path.join(FRONTEND_DATA_DIR, nombreArchivo);

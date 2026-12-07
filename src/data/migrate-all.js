@@ -4,7 +4,8 @@ import { migrateUsuarios } from './migrate-usuarios.js';
 import { migratePerfilesTutor } from './migrate-perfiles-tutor.js';
 import { migrateCursosTutor } from './migrate-cursos-tutor.js';
 import { migrateDisponibilidad } from './migrate-disponibilidad.js';
-import migrarEsquemaHu5 from './migrate-esquema-hu5.js';
+import { migrateSesiones } from './migrate-sesiones.js';
+import migrarEsquema from './migrate-esquema.js';
 
 /**
  * Sincroniza las tablas base en PostgreSQL y ejecuta en orden todas las migraciones semilla.
@@ -14,13 +15,14 @@ async function migrateAll() {
     await sequelize.authenticate();
     console.log('Conexión a PostgreSQL establecida.');
 
-    await migrarEsquemaHu5();
+    await migrarEsquema();
     console.log('Tablas sincronizadas en PostgreSQL.');
 
     await migrateUsuarios();
     await migratePerfilesTutor();
     await migrateCursosTutor();
     await migrateDisponibilidad();
+    await migrateSesiones();
 
     console.log('Migración completa finalizada correctamente.');
   } catch (error) {

@@ -4,7 +4,7 @@ import jwt from 'jsonwebtoken';
 import { sequelize, Sesion, Usuario } from '../models/relaciones.js';
 import agendaRepository from '../repositories/sesiones.repository.js';
 import { generarCodigo } from '../services/reglasSesion.js';
-import migrarEsquemaHu5 from './migrate-esquema-hu5.js';
+import migrarEsquema from './migrate-esquema.js';
 import { CONTRASENA_DEMO } from './migrate-usuarios.js';
 
 const tutor = {
@@ -29,7 +29,7 @@ function horario(diferenciaMin, ahora) {
 }
 
 async function cargar() {
-  await migrarEsquemaHu5();
+  await migrarEsquema();
   const ahora = Date.now();
   const ejemplos = [
     [9001, -30, 'programada', 'Ejercicios de integrales por partes'],
@@ -79,11 +79,11 @@ try {
     if (!persona || !process.env.JWT_SECRET) throw new Error('Indica una cuenta de prueba y configura JWT_SECRET.');
     const usuario = await Usuario.findByPk(id);
     if (usuario?.correo !== persona.correo || usuario.estado !== 'activo') {
-      throw new Error('Carga primero las cuentas de prueba con npm run seed:hu5.');
+      throw new Error('Carga primero las cuentas de prueba con npm run seed:cierres.');
     }
     console.log(jwt.sign({}, process.env.JWT_SECRET, { subject: id, expiresIn: '1h' }));
   } else {
-    throw new Error('Usa npm run seed:hu5 o npm run token:hu5 -- u-003.');
+    throw new Error('Usa npm run seed:cierres o npm run token:cierres -- u-003.');
   }
 } catch (error) {
   console.error(error.message);

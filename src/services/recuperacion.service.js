@@ -1,21 +1,17 @@
-
 import bcrypt from 'bcrypt';
-
 import {
   randomBytes,
   randomUUID,
-  createHash
+  createHash,
 } from 'node:crypto';
 
 import usuariosRepository from '../repositories/usuarios.repository.js';
 import recuperacionRepository from '../repositories/recuperacion.repository.js';
-
 import errorHttp from '../utils/errorHttp.js';
-
 import {
   normalizarCorreo,
   correoInstitucionalValido,
-  contrasenaValida
+  contrasenaValida,
 } from '../utils/validacionesUsuario.js';
 
 function generarHash(token) {
@@ -24,20 +20,25 @@ function generarHash(token) {
     .digest('hex');
 }
 
-// Solicita la recuperacion de contrasena.
-async function solicitar(datos = {}) {
+function exigirObjeto(datos) {
+  if (!datos || typeof datos !== 'object' || Array.isArray(datos)) {
+    throw errorHttp(400, 'Se requiere un objeto JSON.');
+  }
+  return datos;
+}
 
-  const correo = normalizarCorreo(datos.correo);
+// Solicita la recuperación de contraseña.
+async function solicitar(datos = {}) {
+  const payload = exigirObjeto(datos);
+  const correo = normalizarCorreo(payload.correo);
 
   if (!correoInstitucionalValido(correo)) {
     throw errorHttp(400, 'Correo institucional invalido.');
   }
 
-  const usuario =
-    await usuariosRepository.buscarPorCorreo(correo);
+  const usuario = await usuariosRepository.buscarPorCorreo(correo);
 
   if (usuario && usuario.estado === 'activo') {
-
     const token = randomBytes(32).toString('hex');
 
     await recuperacionRepository.registrarSolicitud({
@@ -45,35 +46,31 @@ async function solicitar(datos = {}) {
       usuarioId: usuario.id,
       tokenHash: generarHash(token),
       expiraEn: new Date(Date.now() + 15 * 60 * 1000),
-      utilizado: false
+      utilizado: false,
     });
 
-    // Simulacion exclusiva del entorno local.
+    // Simulación exclusiva del entorno local.
     if (
       process.env.NODE_ENV !== 'production' &&
       process.env.SIMULAR_CORREO === 'true'
     ) {
-      console.log(
-        'Enlace de recuperacion (solo pruebas locales):'
-      );
-
+      console.log('Enlace de recuperacion (solo pruebas locales):');
       console.log(
         `http://localhost:5173/restablecer-contrasena?token=${token}`
       );
     }
   }
 
-  // Respuesta generica para proteger las cuentas.
+  // Respuesta genérica para proteger las cuentas.
   return {
     mensaje:
-      'Si el correo esta registrado, se ha generado una solicitud de recuperacion.'
+      'Si el correo esta registrado, se ha generado una solicitud de recuperacion.',
   };
 }
 
-// Restablece la contrasena.
+// Restablece la contraseña.
 async function restablecer(datos = {}) {
-
-  const { token, nueva, confirmacion } = datos;
+  const { token, nueva, confirmacion } = exigirObjeto(datos);
 
   if (
     typeof token !== 'string' ||
@@ -95,11 +92,10 @@ async function restablecer(datos = {}) {
 
   const passwordHash = await bcrypt.hash(nueva, 10);
 
-  const actualizado =
-    await recuperacionRepository.restablecer(
-      generarHash(token),
-      passwordHash
-    );
+  const actualizado = await recuperacionRepository.restablecer(
+    generarHash(token),
+    passwordHash
+  );
 
   if (!actualizado) {
     throw errorHttp(
@@ -109,11 +105,11 @@ async function restablecer(datos = {}) {
   }
 
   return {
-    mensaje: 'Contrasena restablecida correctamente.'
+    mensaje: 'Contrasena restablecida correctamente.',
   };
 }
 
 export default {
   solicitar,
-  restablecer
+  restablecer,
 };

@@ -1,4 +1,3 @@
-
 @baseUrl = http://localhost:3001/api
 @correo = prueba.hu1@aloe.ulima.edu.pe
 @contrasena = Prueba123*
@@ -6,7 +5,6 @@
 
 ### 1. Verificar estado del servidor
 GET {{baseUrl}}/health
-
 
 ### 2. Registrar estudiante
 POST {{baseUrl}}/auth/registro
@@ -22,7 +20,6 @@ Content-Type: application/json
   "ciclo": 6
 }
 
-
 ### 3. Iniciar sesion
 # @name login
 POST {{baseUrl}}/auth/login
@@ -33,16 +30,13 @@ Content-Type: application/json
   "contrasena": "{{contrasena}}"
 }
 
-
 ### 4. Consultar identidad
 GET {{baseUrl}}/auth/me
 Authorization: Bearer {{login.response.body.$.token}}
 
-
 ### 5. Consultar mi cuenta
 GET {{baseUrl}}/usuarios/me
 Authorization: Bearer {{login.response.body.$.token}}
-
 
 ### 6. Actualizar datos personales
 PATCH {{baseUrl}}/usuarios/me
@@ -55,7 +49,6 @@ Content-Type: application/json
   "celular": "987654321"
 }
 
-
 ### 7. Cambiar contrasena
 PATCH {{baseUrl}}/usuarios/me/contrasena
 Authorization: Bearer {{login.response.body.$.token}}
@@ -67,7 +60,6 @@ Content-Type: application/json
   "confirmacion": "{{nuevaContrasena}}"
 }
 
-
 ### 8. Iniciar sesion con la nueva contrasena
 # @name nuevoLogin
 POST {{baseUrl}}/auth/login
@@ -78,16 +70,13 @@ Content-Type: application/json
   "contrasena": "{{nuevaContrasena}}"
 }
 
-
 ### 9. Cerrar sesion
 POST {{baseUrl}}/auth/logout
 Authorization: Bearer {{nuevoLogin.response.body.$.token}}
 
-
 ### =================================
 ### PRUEBAS DE ERRORES Y VALIDACIONES
 ### =================================
-
 
 ### 10. Registrar correo duplicado
 POST {{baseUrl}}/auth/registro
@@ -103,7 +92,6 @@ Content-Type: application/json
   "ciclo": 6
 }
 
-
 ### 11. Registrar correo no institucional
 POST {{baseUrl}}/auth/registro
 Content-Type: application/json
@@ -118,7 +106,6 @@ Content-Type: application/json
   "ciclo": 6
 }
 
-
 ### 12. Iniciar sesion con contrasena incorrecta
 POST {{baseUrl}}/auth/login
 Content-Type: application/json
@@ -128,15 +115,12 @@ Content-Type: application/json
   "contrasena": "Incorrecta123"
 }
 
-
 ### 13. Consultar cuenta sin autenticacion
 GET {{baseUrl}}/usuarios/me
-
 
 ### 14. Consultar cuenta con token invalido
 GET {{baseUrl}}/usuarios/me
 Authorization: Bearer token_invalido
-
 
 ### 15. Intentar modificar el rol sin permiso
 PATCH {{baseUrl}}/usuarios/me
@@ -183,7 +167,6 @@ Content-Type: application/json
   "contrasena": "Coord123*",
   "confirmacion": "Coord123*"
 }
-
 
 ### 20. Iniciar sesion como coordinador
 POST {{baseUrl}}/auth/login

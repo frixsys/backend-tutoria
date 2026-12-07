@@ -1,4 +1,3 @@
-
 import service from '../services/usuarios.service.js';
 
 // Envia los errores al middleware global.
