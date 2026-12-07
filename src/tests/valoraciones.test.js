@@ -20,6 +20,7 @@ const ids = {
   tutorD: `${prefijo}-tutor-d`,
   tutorE: `${prefijo}-tutor-e`,
   tutorResenas: `${prefijo}-resenas`,
+  tutorConcurrente: `${prefijo}-tutor-concurrente`,
 };
 const sesiones = [];
 const aspectos = { claridad: 4, puntualidad: 5, dominio: 3 };
@@ -81,7 +82,7 @@ before(async () => {
     estado: nombre === 'bloqueado' ? 'bloqueado' : 'activo',
     carrera: nombre === 'tutorB' ? 'Industrial' : 'Sistemas',
   })));
-  await PerfilTutor.bulkCreate(['tutorA', 'tutorB', 'tutorC', 'tutorD', 'tutorE', 'tutorResenas'].map((nombre) => ({
+  await PerfilTutor.bulkCreate(['tutorA', 'tutorB', 'tutorC', 'tutorD', 'tutorE', 'tutorResenas', 'tutorConcurrente'].map((nombre) => ({
     tutorId: ids[nombre], activo: nombre !== 'tutorD',
     promedio: 5, totalResenas: 100,
   })));
@@ -231,4 +232,35 @@ test('el ranking filtra por oferta y carrera, con cinco valoraciones y promedio 
     [ids.tutorC, ids.tutorA]);
   assert.deepEqual((await pedir(`${privadas}/ranking?curso=${otroCurso}`, comoEstudiante)).body, []);
   assert.equal((await pedir(`${privadas}/ranking`, comoEstudiante)).status, 400);
+});
+
+test('el tutor consulta sus reseñas incluso si ocultó su perfil del directorio', async () => {
+  const ruta = `${privadas}/resenas-recibidas`;
+  const codigo = await sesion('resena-perfil-oculto', { tutor: ids.tutorD });
+  assert.equal((await calificar(codigo, { comentario: 'Reseña del perfil oculto' })).status, 201);
+  assert.equal((await pedir(ruta)).status, 401);
+  assert.equal((await pedir(ruta, { usuario: ids.estudiante })).status, 403);
+  const recibidas = await pedir(`${ruta}?tutorId=${ids.tutorB}`, { usuario: ids.tutorD });
+  assert.equal(recibidas.status, 200);
+  assert.equal(recibidas.body.tutor.tutorId, ids.tutorD);
+  assert.ok(recibidas.body.resenas.some(resena => resena.comentario === 'Reseña del perfil oculto'));
+  assert.equal((await pedir(`${publicar}/${ids.tutorD}/resenas`)).status, 404);
+});
+
+test('el promedio del directorio incluye dos reseñas enviadas simultáneamente', async () => {
+  const tutor = ids.tutorConcurrente;
+  await CursoTutor.create({ tutorId: tutor, codigo: otroCurso, nombre: 'Curso de prueba' });
+  const primera = await sesion('concurrente-primera', { tutor, codigoCurso: otroCurso });
+  const segunda = await sesion('concurrente-segunda', { tutor, codigoCurso: otroCurso });
+  const creadas = await Promise.all([calificar(primera, { puntaje: 5 }), calificar(segunda, { puntaje: 2 })]);
+  assert.deepEqual(creadas.map(({ status }) => status), [201, 201]);
+
+  const perfil = await pedir(`/api/tutores/${tutor}`);
+  const resenas = await pedir(`${publicar}/${tutor}/resenas`);
+  const directorio = await pedir(`/api/tutores?curso=${otroCurso}`);
+  const tarjeta = directorio.body.items.find(item => item.id === tutor);
+  assert.deepEqual(
+    [perfil.body.perfilTutor, tarjeta.perfilTutor, resenas.body].map(({ promedio, totalResenas }) => [promedio, totalResenas]),
+    [[3.5, 2], [3.5, 2], [3.5, 2]],
+  );
 });

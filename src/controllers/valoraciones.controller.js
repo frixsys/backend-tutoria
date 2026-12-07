@@ -24,8 +24,12 @@ const resenas = manejar(async (req, res) => {
   res.json(await service.resenas(req.params.tutorId, req.query.puntaje));
 });
 
+const resenasRecibidas = manejar(async (req, res) => {
+  res.json(await service.resenas(req.usuarioId, req.query.puntaje, true));
+});
+
 const ranking = manejar(async (req, res) => {
   res.json(await service.ranking(req.query.curso, req.query.carrera));
 });
 
-export default { crear, listarPropias, actualizar, eliminar, resenas, ranking };
+export default { crear, listarPropias, actualizar, eliminar, resenas, resenasRecibidas, ranking };

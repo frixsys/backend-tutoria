@@ -56,6 +56,14 @@ function datosValoracion(body, creacion) {
 }
 
 async function sincronizarResumenTutor(tutorId, transaction) {
+  // Serializa el cálculo para que dos valoraciones de un mismo tutor no sobrescriban el total.
+  const perfil = await PerfilTutor.findOne({
+    where: { tutorId },
+    transaction,
+    lock: transaction.LOCK.UPDATE,
+  });
+  if (!perfil) return;
+
   const [resumen] = await Valoracion.findAll({
     attributes: [
       [fn('AVG', col('Valoracion.puntaje')), 'promedio'],
@@ -71,8 +79,8 @@ async function sincronizarResumenTutor(tutorId, transaction) {
     transaction,
   });
   const totalResenas = Number(resumen?.totalResenas ?? 0);
-  const promedio = totalResenas > 0 ? Number(Number(resumen.promedio).toFixed(2)) : 0;
-  await PerfilTutor.update({ promedio, totalResenas }, { where: { tutorId }, transaction });
+  const promedio = Number(resumen?.promedio ?? 0);
+  await perfil.update({ promedio, totalResenas }, { transaction });
 }
 
 async function crear(autorId, body) {
@@ -153,12 +161,12 @@ function listarPropias(autorId, curso) {
   return repository.listarDelAutor(autorId, codigo);
 }
 
-async function resenas(tutorId, filtro) {
+async function resenas(tutorId, filtro, propio = false) {
   texto(tutorId, 'tutorId', 50);
   if (filtro !== undefined && (typeof filtro !== 'string' || !/^[1-5]$/.test(filtro))) {
     throw errorHttp(400, 'El filtro puntaje debe ser un entero entre 1 y 5.');
   }
-  const tutor = await repository.perfilPublico(tutorId);
+  const tutor = await repository.perfilParaResenas(tutorId, propio);
   if (!tutor) throw errorHttp(404, 'Tutor no encontrado.');
 
   const valoraciones = await repository.listarDelTutor(tutorId);

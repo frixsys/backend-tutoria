@@ -33,9 +33,9 @@ class ValoracionesRepository extends RepositoryBase {
     });
   }
 
-  perfilPublico(tutorId) {
+  perfilParaResenas(tutorId, propio) {
     return PerfilTutor.findOne({
-      where: { tutorId, activo: true },
+      where: propio ? { tutorId } : { tutorId, activo: true },
       attributes: ['tutorId', 'modalidad', 'fotoUrl'],
       include: [
         {
