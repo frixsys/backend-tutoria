@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { crearServicioSesiones } from '../services/sesiones.service.js';
-import { ErrorNegocio } from '../services/ErrorNegocio.js';
+import { ErrorNegocio } from '../services/errorNegocio.js';
 import { generarCodigo, huboCruce, rolEn } from '../services/reglasSesion.js';
 
 // «Hoy» de las pruebas: sábado 12/09/2026, 12:00 en Lima.

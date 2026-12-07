@@ -7,7 +7,7 @@ import {
   leerSemillaJSON,
 } from './seedHelper.js';
 
-const CONTRASENA_DEMO = 'Tutorias2026!';
+export const CONTRASENA_DEMO = 'Tutorias2026!';
 
 const CODIGOS_ULIMA_ESTUDIANTES = {
   'u-101': '20240930',

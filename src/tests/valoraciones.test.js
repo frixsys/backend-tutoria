@@ -46,7 +46,8 @@ async function sesion(sufijo, {
   const codigo = `${prefijo}-${sufijo}`;
   await Sesion.create({
     codigo, tutorId: tutor, estudianteId: ids.estudiante,
-    curso: { codigo: codigoCurso, nombre: 'Curso de prueba' }, estado,
+    cursoCodigo: codigoCurso, cursoNombre: 'Curso de prueba', estado,
+    tema: 'Repaso de prueba', modalidad: 'remota', fecha: '2026-01-05', horaInicio: '16:00', horaFin: '17:00',
   });
   sesiones.push(codigo);
   if (conCierre) {
