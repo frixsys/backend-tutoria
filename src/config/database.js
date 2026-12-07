@@ -1,4 +1,6 @@
 import 'dotenv/config';
+import pg from 'pg';
+import 'pg-hstore';
 import { Sequelize } from 'sequelize';
 
 const poolConfig = {
@@ -18,6 +20,7 @@ function crearInstanciaSequelize() {
 
     return new Sequelize(url, {
       dialect: 'postgres',
+      dialectModule: pg,
       logging: false,
       pool: poolConfig,
       ...(esLocal
@@ -41,6 +44,7 @@ function crearInstanciaSequelize() {
       host: process.env.DB_HOST || 'localhost',
       port: Number(process.env.DB_PORT) || 5432,
       dialect: 'postgres',
+      dialectModule: pg,
       logging: false,
       pool: poolConfig,
     }
