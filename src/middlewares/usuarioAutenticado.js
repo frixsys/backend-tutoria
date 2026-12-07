@@ -5,6 +5,7 @@ import errorHttp from '../utils/errorHttp.js';
 export async function verificarUsuario(req) {
   const token = /^Bearer (\S+)$/i.exec(req.get('Authorization') || '')?.[1];
   if (!token) throw errorHttp(401, 'Se requiere un token de acceso.');
+
   const secreto = process.env.JWT_SECRET;
   if (!secreto) throw errorHttp(503, 'La autenticación no está configurada.');
 
@@ -14,16 +15,29 @@ export async function verificarUsuario(req) {
   } catch {
     throw errorHttp(401, 'El token de acceso es inválido o ha vencido.');
   }
-  if (typeof identidad?.sub !== 'string' || !identidad.sub || identidad.sub.length > 50
-    || !Number.isFinite(identidad.exp)) {
+
+  const id = typeof identidad?.sub === 'string'
+    ? identidad.sub
+    : typeof identidad?.id === 'string'
+      ? identidad.id
+      : '';
+
+  if (!id || id.length > 50 || !Number.isFinite(identidad?.exp)) {
     throw errorHttp(401, 'El token de acceso es inválido.');
   }
 
-  const usuario = await repository.findOne(identidad.sub, {
-    attributes: ['id', 'rol', 'estado', 'nombres', 'apellidos'],
+  const usuario = await repository.findOne(id, {
+    attributes: ['id', 'rol', 'estado', 'nombres', 'apellidos', 'tokenVersion'],
   });
   if (!usuario) throw errorHttp(401, 'La cuenta autenticada no existe.');
-  return usuario;
+
+  const versionToken = identidad.tokenVersion ?? 0;
+  const versionCuenta = usuario.tokenVersion ?? 0;
+  if (versionToken !== versionCuenta) {
+    throw errorHttp(401, 'La sesión ya no es válida. Inicia sesión nuevamente.');
+  }
+
+  return usuario.get({ plain: true });
 }
 
 export default async function usuarioAutenticado(req, res, next) {
@@ -31,6 +45,7 @@ export default async function usuarioAutenticado(req, res, next) {
   try {
     const usuario = await verificarUsuario(req);
     if (usuario.estado !== 'activo') throw errorHttp(403, 'Se requiere una cuenta activa.');
+    req.usuario = usuario;
     req.usuarioAutenticado = usuario;
     req.usuarioId = usuario.id;
     req.usuarioRoles = usuario.rol;
@@ -45,7 +60,7 @@ export function requiereRol(...roles) {
     if (!Array.isArray(req.usuarioRoles)) {
       return next(errorHttp(401, 'Usuario no autenticado.'));
     }
-    if (!roles.some(rol => req.usuarioRoles.includes(rol))) {
+    if (!roles.some((rol) => req.usuarioRoles.includes(rol))) {
       return next(errorHttp(403, 'No tienes permiso para acceder.'));
     }
     return next();

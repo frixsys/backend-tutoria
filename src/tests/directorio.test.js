@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { once } from 'node:events';
 import { after, before, test } from 'node:test';
 import app from '../../app.js';
+import migrarEsquema from '../data/migrate-esquema.js';
 import {
   BloqueDisponibilidad,
   CursoTutor,
@@ -58,7 +59,7 @@ function fechaISO(fechaUTC) {
 }
 
 before(async () => {
-  await sequelize.sync();
+  await migrarEsquema();
   preparado = true;
 
   await Usuario.bulkCreate([

@@ -5,8 +5,8 @@ import { after, before, test } from 'node:test';
 import bcrypt from 'bcrypt';
 import jwt from 'jsonwebtoken';
 import app from '../../app.js';
-import migrarEsquemaHu5 from '../data/migrate-esquema-hu5.js';
-import { CursoTutor, PerfilTutor, Sesion, Usuario, Valoracion, sequelize } from '../models/relaciones.js';
+import migrarEsquema from '../data/migrate-esquema.js';
+import { BloqueDisponibilidad, CursoTutor, PerfilTutor, Sesion, Usuario, Valoracion, sequelize } from '../models/relaciones.js';
 
 const prefijo = randomUUID().slice(0, 8);
 const ids = {
@@ -51,7 +51,7 @@ const cerrar = (codigo, body = formulario, usuario = ids.tutor) => (
 
 before(async () => {
   process.env.JWT_SECRET = randomUUID();
-  await migrarEsquemaHu5();
+  await migrarEsquema();
   await Usuario.bulkCreate(Object.entries(ids).map(([nombre, id]) => ({
     id, nombres: nombre, apellidos: 'Prueba', correo: id + '@example.test',
     rol: ['tutor', 'otroTutor'].includes(nombre) ? ['estudiante', 'tutor'] : ['estudiante'],
@@ -95,6 +95,14 @@ test('el borrador es parcial, privado, y conserva el estado y las horas', async 
   assert.equal(resultado.body.cierre.asistenciaTutor, null);
   const tutor = await pedir(detalle(codigo) + '?rol=tutor', { usuario: ids.tutor });
   assert.equal(tutor.body.cierre.notas, 'Apunte privado');
+  const tutorAuto = await pedir(detalle(codigo), { usuario: ids.tutor });
+  assert.equal(tutorAuto.status, 200);
+  assert.equal(tutorAuto.body.cierre.notas, 'Apunte privado');
+  const borradorAusencia = await pedir(detalle(codigo) + '/borrador', {
+    method: 'PUT', usuario: ids.tutor, body: { asistenciaEstudiante: false, asistenciaTutor: true, duracionRealMin: 0 },
+  });
+  assert.equal(borradorAusencia.status, 200);
+  assert.equal(borradorAusencia.body.cierre.duracionRealMin, 0);
   const estudiante = await pedir(detalle(codigo), { usuario: ids.estudiante });
   assert.equal(estudiante.body.cierre.notas, '');
   assert.equal(estudiante.body.cierre.asistenciaEstudiante, null);
@@ -219,6 +227,10 @@ test('una solicitud aceptada en HU-4 se cierra en HU-5 y la agenda muestra el mi
   const cursoCodigo = 'IN101';
   await PerfilTutor.create({ tutorId: ids.tutor, modalidad: 'remota' });
   await CursoTutor.create({ tutorId: ids.tutor, codigo: cursoCodigo, nombre: 'Curso de integración' });
+  await BloqueDisponibilidad.create({
+    tutorId: ids.tutor, tipo: 'recurrente', dia: 'lunes',
+    horaInicio: '16:00', horaFin: '17:00', estado: 'libre',
+  });
   t.mock.timers.enable({ apis: ['Date'], now: new Date('2030-01-07T09:00:00-05:00') });
 
   const solicitud = await pedir(agenda, {

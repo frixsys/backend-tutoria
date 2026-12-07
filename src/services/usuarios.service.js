@@ -1,22 +1,21 @@
-
 import bcrypt from 'bcrypt';
 
 import repository from '../repositories/usuarios.repository.js';
 import errorHttp from '../utils/errorHttp.js';
-
 import {
   validarEdicionCuenta,
-  validarCambioContrasena
+  validarCambioContrasena,
 } from '../utils/validacionesUsuario.js';
 
-// Devuelve los datos del usuario sin su contraseña.
+// Devuelve los datos del usuario sin su contraseña ni metadatos de sesión.
 function usuarioPublico(usuario) {
   const datos = usuario.get({ plain: true });
   delete datos.passwordHash;
+  delete datos.tokenVersion;
   return datos;
 }
 
-// Comprueba si existen errores de validacion.
+// Comprueba si existen errores de validación.
 function comprobarValidaciones(errores) {
   if (Object.keys(errores).length > 0) {
     const error = errorHttp(400, 'Datos invalidos.');
@@ -27,7 +26,6 @@ function comprobarValidaciones(errores) {
 
 // Consulta los datos de mi cuenta.
 async function obtenerCuenta(id) {
-
   const usuario = await repository.obtenerDatosUsuario(id);
 
   if (!usuario) {
@@ -39,7 +37,6 @@ async function obtenerCuenta(id) {
 
 // Actualiza los datos personales del usuario.
 async function actualizarCuenta(id, body) {
-
   if (!body || typeof body !== 'object' || Array.isArray(body)) {
     throw errorHttp(400, 'Se requiere un objeto JSON.');
   }
@@ -50,15 +47,10 @@ async function actualizarCuenta(id, body) {
     'carrera',
     'ciclo',
     'celular',
-    'fotoUrl'
+    'fotoUrl',
   ];
 
-  // Impide modificar campos protegidos.
-  if (
-    Object.keys(body).some(
-      campo => !camposPermitidos.includes(campo)
-    )
-  ) {
+  if (Object.keys(body).some((campo) => !camposPermitidos.includes(campo))) {
     throw errorHttp(400, 'Existen campos no permitidos.');
   }
 
@@ -66,11 +58,8 @@ async function actualizarCuenta(id, body) {
 
   const datos = {};
 
-  // Solo actualiza los campos enviados.
   for (const campo of camposPermitidos) {
-
     if (body[campo] !== undefined) {
-
       if (campo === 'ciclo') {
         datos[campo] = Number(body[campo]);
       } else {
@@ -94,12 +83,13 @@ async function actualizarCuenta(id, body) {
   return usuarioPublico(usuario);
 }
 
-// Cambia la contrasena del usuario.
+// Cambia la contraseña del usuario e invalida tokens previos.
 async function cambiarContrasena(id, body) {
+  if (!body || typeof body !== 'object' || Array.isArray(body)) {
+    throw errorHttp(400, 'Se requiere un objeto JSON.');
+  }
 
-  comprobarValidaciones(
-    validarCambioContrasena(body ?? {})
-  );
+  comprobarValidaciones(validarCambioContrasena(body));
 
   const usuario = await repository.findOne(id);
 
@@ -111,7 +101,6 @@ async function cambiarContrasena(id, body) {
     throw errorHttp(400, 'La cuenta no tiene una contraseña configurada.');
   }
 
-  // Comprueba la contrasena actual.
   const coincide = await bcrypt.compare(
     body.actual,
     usuario.passwordHash
@@ -121,27 +110,28 @@ async function cambiarContrasena(id, body) {
     throw errorHttp(400, 'La contraseña actual es incorrecta.');
   }
 
-  // Evita utilizar nuevamente la misma contrasena.
   if (body.actual === body.nueva) {
     throw errorHttp(400, 'La nueva contraseña debe ser diferente.');
   }
 
-  // Genera el nuevo hash.
   const passwordHash = await bcrypt.hash(body.nueva, 10);
 
-  const actualizado = await repository.update(id, { passwordHash });
+  const actualizado = await repository.update(id, {
+    passwordHash,
+    tokenVersion: (usuario.tokenVersion ?? 0) + 1,
+  });
 
   if (!actualizado) {
     throw errorHttp(404, 'Usuario no encontrado.');
   }
 
   return {
-    mensaje: 'Contraseña actualizada correctamente.'
+    mensaje: 'Contraseña actualizada correctamente.',
   };
 }
 
 export default {
   obtenerCuenta,
   actualizarCuenta,
-  cambiarContrasena
+  cambiarContrasena,
 };

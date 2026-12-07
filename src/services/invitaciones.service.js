@@ -1,36 +1,27 @@
 import bcrypt from 'bcrypt';
-
-import {
-  randomUUID,
-  createHash
-} from 'node:crypto';
+import { randomUUID, createHash } from 'node:crypto';
 
 import invitacionesRepository from '../repositories/invitaciones.repository.js';
 import errorHttp from '../utils/errorHttp.js';
 
 async function registrar(datos = {}) {
+  if (!datos || typeof datos !== 'object' || Array.isArray(datos)) {
+    throw errorHttp(400, 'Se requiere un objeto JSON.');
+  }
 
-  const correo = String(datos.correo ?? '')
-    .trim()
-    .toLowerCase();
+  const correo = typeof datos.correo === 'string'
+    ? datos.correo.trim().toLowerCase()
+    : '';
+  const nombres = typeof datos.nombres === 'string' ? datos.nombres.trim() : '';
+  const apellidos = typeof datos.apellidos === 'string' ? datos.apellidos.trim() : '';
 
-  const nombres = String(datos.nombres ?? '').trim();
-  const apellidos = String(datos.apellidos ?? '').trim();
-
-  const {
-    token,
-    contrasena,
-    confirmacion
-  } = datos;
+  const { token, contrasena, confirmacion } = datos;
 
   if (
     !/^[^\s@]+@ulima\.edu\.pe$/.test(correo) ||
     correo.length > 150
   ) {
-    throw errorHttp(
-      400,
-      'Utiliza un correo institucional @ulima.edu.pe.'
-    );
+    throw errorHttp(400, 'Utiliza un correo institucional @ulima.edu.pe.');
   }
 
   if (
@@ -39,10 +30,7 @@ async function registrar(datos = {}) {
     apellidos.length < 2 ||
     apellidos.length > 100
   ) {
-    throw errorHttp(
-      400,
-      'Los nombres y apellidos no son validos.'
-    );
+    throw errorHttp(400, 'Los nombres y apellidos no son validos.');
   }
 
   if (
@@ -57,10 +45,7 @@ async function registrar(datos = {}) {
   }
 
   if (contrasena !== confirmacion) {
-    throw errorHttp(
-      400,
-      'Las contrasenas no coinciden.'
-    );
+    throw errorHttp(400, 'Las contrasenas no coinciden.');
   }
 
   if (
@@ -74,33 +59,26 @@ async function registrar(datos = {}) {
     .update(token)
     .digest('hex');
 
-  const passwordHash = await bcrypt.hash(
-    contrasena,
-    10
-  );
+  const passwordHash = await bcrypt.hash(contrasena, 10);
 
   try {
-
-    const usuario =
-      await invitacionesRepository.registrarCoordinador(
-        tokenHash,
-        {
-          id: `usr-${randomUUID()}`,
-          nombres,
-          apellidos,
-          correo,
-          passwordHash
-        }
-      );
+    const usuario = await invitacionesRepository.registrarCoordinador(
+      tokenHash,
+      {
+        id: `usr-${randomUUID()}`,
+        nombres,
+        apellidos,
+        correo,
+        passwordHash,
+      }
+    );
 
     const resultado = usuario.get({ plain: true });
-
     delete resultado.passwordHash;
+    delete resultado.tokenVersion;
 
     return resultado;
-
   } catch (error) {
-
     if (error.name === 'SequelizeUniqueConstraintError') {
       throw errorHttp(409, 'El correo ya esta registrado.');
     }
@@ -110,5 +88,5 @@ async function registrar(datos = {}) {
 }
 
 export default {
-  registrar
+  registrar,
 };

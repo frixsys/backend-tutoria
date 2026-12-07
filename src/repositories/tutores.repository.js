@@ -17,8 +17,8 @@ class TutoresRepository extends RepositoryBase {
   }
 
   async transaccion(callback) {
-  return this.transaccionAgenda(callback);
-}
+    return this.transaccionAgenda(callback);
+  }
 
   async transaccionAgenda(callback) {
     return sequelize.transaction(async (transaction) => {

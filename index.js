@@ -2,7 +2,7 @@ import 'dotenv/config';
 import app from './app.js';
 import sequelize from './src/config/database.js';
 import './src/models/relaciones.js';
-import migrarEsquemaHu5 from './src/data/migrate-esquema-hu5.js';
+import migrarEsquema from './src/data/migrate-esquema.js';
 
 const PORT = Number(process.env.PORT) || 3001;
 
@@ -14,7 +14,7 @@ async function main() {
     await sequelize.authenticate();
     console.log('Conexión a PostgreSQL establecida correctamente.');
 
-    await migrarEsquemaHu5();
+    await migrarEsquema();
     console.log('Modelos sincronizados con la base de datos.');
 
     app.listen(PORT, () => {

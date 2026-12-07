@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import controller from '../controllers/hu5.controller.js';
+import controller from '../controllers/cierres.controller.js';
 import autenticar from '../middlewares/usuarioAutenticado.js';
 
 const router = Router();

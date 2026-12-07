@@ -4,6 +4,7 @@ import { once } from 'node:events';
 import { after, before, test } from 'node:test';
 import jwt from 'jsonwebtoken';
 import app from '../../app.js';
+import migrarEsquema from '../data/migrate-esquema.js';
 import { CierreSesion, CursoTutor, PerfilTutor, Sesion, Usuario, Valoracion, sequelize } from '../models/relaciones.js';
 
 const prefijo = randomUUID().slice(0, 8);
@@ -72,7 +73,7 @@ function calificar(sesionCodigo, opciones = {}) {
 
 before(async () => {
   process.env.JWT_SECRET = randomUUID();
-  await sequelize.sync();
+  await migrarEsquema();
   preparado = true;
   await Usuario.bulkCreate(Object.entries(ids).map(([nombre, id]) => ({
     id, nombres: nombre, apellidos: 'HU6', correo: `${id}@example.test`,
@@ -195,6 +196,12 @@ test('las reseñas públicas filtran el listado y conservan sus estadísticas gl
   assert.equal(filtradas.body.resenas[0].sesion.curso.codigo, curso);
   assert.deepEqual(filtradas.body.resenas[0].autor, { nombres: 'estudiante', apellidos: 'HU6' });
   assert.equal(Object.hasOwn(filtradas.body.resenas[0], 'autorId'), false);
+
+  // Verifica sincronización de promedio y totalResenas en PerfilTutor (HU-3)
+  const fichaPublica = await pedir(`/api/tutores/${ids.tutorResenas}`);
+  assert.equal(fichaPublica.status, 200);
+  assert.equal(fichaPublica.body.perfilTutor.promedio, 3.5);
+  assert.equal(fichaPublica.body.perfilTutor.totalResenas, 2);
   assert.equal((await pedir(`${ruta}?puntaje=0`)).status, 400);
   assert.equal((await pedir(`${publicar}/${ids.tutorB}/resenas`)).body.totalResenas, 0);
   assert.equal((await pedir(`${publicar}/${ids.tutorD}/resenas`)).status, 404);

@@ -1,18 +1,61 @@
 import express from 'express';
 import cors from 'cors';
+import helmet from 'helmet';
+import rateLimit from 'express-rate-limit';
 import errorHandler from './src/middlewares/errorHandler.js';
 import tutoresRoutes from './src/routes/tutores.routes.js';
 import valoracionesRoutes from './src/routes/valoraciones.routes.js';
 import sesionesRoutes from './src/routes/sesiones.routes.js';
-import authDemoRoutes from './src/routes/authDemo.routes.js';
 import autenticacionRoutes from './src/routes/autenticacion.routes.js';
 import usuariosRoutes from './src/routes/usuarios.routes.js';
-import hu5Routes from './src/routes/hu5.routes.js';
+import cierresRoutes from './src/routes/cierres.routes.js';
 
 const app = express();
 
-// Middlewares base
-app.use(cors());
+function obtenerOrigenesPermitidos() {
+  return (process.env.FRONTEND_URL || 'http://localhost:5173')
+    .split(',')
+    .map((origen) => origen.trim().replace(/\/$/, ''))
+    .filter(Boolean);
+}
+
+const corsOptions = {
+  origin(origin, callback) {
+    if (!origin) return callback(null, true);
+
+    const limpio = origin.replace(/\/$/, '');
+    const permitidos = obtenerOrigenesPermitidos();
+    if (permitidos.includes(limpio)) {
+      return callback(null, true);
+    }
+
+    if (
+      process.env.NODE_ENV !== 'production' &&
+      /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(limpio)
+    ) {
+      return callback(null, true);
+    }
+
+    return callback(null, false);
+  },
+  credentials: true,
+};
+
+const limitadorAuth = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: Number(process.env.AUTH_RATE_LIMIT) || 50,
+  standardHeaders: 'draft-7',
+  legacyHeaders: false,
+  message: {
+    error: 'Demasiados intentos. Intenta nuevamente en unos minutos.',
+    detalles: null,
+  },
+});
+
+// Cabeceras de seguridad y middlewares base
+app.disable('x-powered-by');
+app.use(helmet({ crossOriginResourcePolicy: { policy: 'cross-origin' } }));
+app.use(cors(corsOptions));
 app.use(express.json());
 
 /**
@@ -29,21 +72,29 @@ const verificarEstado = (req, res) => {
 app.get('/', verificarEstado);
 app.get('/api/health', verificarEstado);
 
-// ============================================================================
-// Rutas por historia funcional
-// ============================================================================
-// app.use('/api/auth', authRoutes);             // HU-1: Autenticación y acceso
-app.use('/api/auth', authDemoRoutes);            // Token de demostración (se reemplaza con HU-1)
-// app.use('/api/usuarios', usuariosRoutes);     // HU-1 / HU-7: Cuentas y gestión de usuarios
-// app.use('/api/tutores', tutoresRoutes);       // HU-2 / HU-3: Perfil, disponibilidad y directorio
-app.use('/api/tutores', tutoresRoutes);
-app.use('/api/sesiones', sesionesRoutes);     // HU-4 / HU-5: Agenda, desarrollo y cierre
+// Limitación de tasa en rutas públicas de autenticación y recuperación
+app.use('/api/auth/login', limitadorAuth);
+app.use('/api/auth/registro', limitadorAuth);
+app.use('/api/auth/recuperar', limitadorAuth);
+app.use('/api/auth/restablecer', limitadorAuth);
+app.use('/api/auth/registro-coordinador', limitadorAuth);
+
+// Rutas de la API
 app.use('/api/auth', autenticacionRoutes);
 app.use('/api/usuarios', usuariosRoutes);
 app.use('/api/tutores', tutoresRoutes);
-// Las rutas específicas de HU-5 preceden al detalle /:codigo de la agenda.
-app.use('/api/sesiones', hu5Routes);
+// Las rutas específicas de cierres y material preceden al detalle /:codigo de la agenda.
+app.use('/api/sesiones', cierresRoutes);
+app.use('/api/sesiones', sesionesRoutes);
 app.use('/api/valoraciones', valoracionesRoutes);
+
+// Respuesta JSON uniforme para rutas inexistentes
+app.use((req, res) => {
+  res.status(404).json({
+    error: 'Ruta no encontrada.',
+    detalles: { codigo: 'NO_ENCONTRADA', campos: {} },
+  });
+});
 
 // Manejador global de errores HTTP (siempre al final de la cadena)
 app.use(errorHandler);

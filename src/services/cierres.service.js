@@ -1,4 +1,5 @@
-import repository from '../repositories/hu5.repository.js';
+import { Op } from 'sequelize';
+import repository from '../repositories/cierres.repository.js';
 import agendaRepository, { resumenPersona } from '../repositories/sesiones.repository.js';
 import errorHttp from '../utils/errorHttp.js';
 
@@ -35,7 +36,7 @@ function comprobarCodigo(codigo) {
 
 function camposPermitidos(body, campos) {
   if (!body || typeof body !== 'object' || Array.isArray(body)
-    || Object.keys(body).some(campo => !campos.includes(campo))) {
+    || Object.keys(body).some((campo) => !campos.includes(campo))) {
     throw errorHttp(400, 'El formulario contiene campos no permitidos.');
   }
 }
@@ -62,12 +63,21 @@ function datosCierre(body, finalizado) {
     datos[campo] = valor ?? null;
   }
   const realizados = datos.asistenciaEstudiante === true && datos.asistenciaTutor === true;
+  const hayAusencia = datos.asistenciaEstudiante === false || datos.asistenciaTutor === false;
   const duracion = body.duracionRealMin;
-  if ((!finalizado && duracion != null) || (finalizado && realizados)) {
+
+  if (finalizado && realizados) {
     if (!Number.isInteger(duracion) || duracion < 15 || duracion > 240 || duracion % 15 !== 0) {
       errores.duracionRealMin = 'Selecciona una duración de 15 a 240 minutos, en intervalos de 15.';
     }
+  } else if (!finalizado && duracion != null) {
+    const validaAusencia = hayAusencia && duracion === 0;
+    const validaRango = Number.isInteger(duracion) && duracion >= 15 && duracion <= 240 && duracion % 15 === 0;
+    if (!validaAusencia && !validaRango) {
+      errores.duracionRealMin = 'Selecciona una duración de 15 a 240 minutos, en intervalos de 15.';
+    }
   }
+
   datos.notas = texto(body, 'notas', 3000, errores, finalizado && realizados);
   datos.temasPendientes = texto(body, 'temasPendientes', 2000, errores);
   if (Object.keys(errores).length) throw errorHttp(400, 'Revisa los campos indicados.', errores);
@@ -100,7 +110,9 @@ function datosMaterial(body) {
 }
 
 function presentar(sesion, rol) {
-  const { materiales, cierre, createdAt, updatedAt, ...datos } = sesion.get({ plain: true });
+  const { materiales, cierre, ...datos } = sesion.get({ plain: true });
+  delete datos.createdAt;
+  delete datos.updatedAt;
   const publicado = rol === 'tutor' || cierre?.finalizado ? cierre : null;
   return {
     ...datos,
@@ -128,20 +140,40 @@ function presentar(sesion, rol) {
 async function listar(usuario, query) {
   const rol = query.rol ?? 'estudiante';
   const sesiones = await repository.listar(comprobarRol(usuario, rol), filtrosValidos(query));
-  return sesiones.map(sesion => presentar(sesion, rol));
+  return sesiones.map((sesion) => presentar(sesion, rol));
 }
 
-async function detalle(usuario, codigo, rol = 'estudiante') {
+async function detalle(usuario, codigo, rol) {
   comprobarCodigo(codigo);
-  const sesion = await repository.detalle(codigo, comprobarRol(usuario, rol));
+  if (rol !== undefined) {
+    const sesion = await repository.detalle(codigo, comprobarRol(usuario, rol));
+    if (!sesion) throw errorHttp(404, 'Sesión no encontrada.');
+    return presentar(sesion, rol);
+  }
+
+  const condicionesParticipante = [];
+  if (usuario.rol.includes('tutor')) condicionesParticipante.push({ tutorId: usuario.id });
+  if (usuario.rol.includes('estudiante')) condicionesParticipante.push({ estudianteId: usuario.id });
+  if (!condicionesParticipante.length) {
+    throw errorHttp(403, 'Tu cuenta no tiene el rol solicitado.');
+  }
+
+  const filtro = condicionesParticipante.length === 1
+    ? condicionesParticipante[0]
+    : { [Op.or]: condicionesParticipante };
+  const sesion = await repository.detalle(codigo, filtro);
   if (!sesion) throw errorHttp(404, 'Sesión no encontrada.');
-  return presentar(sesion, rol);
+
+  const rolDetectado = sesion.tutorId === usuario.id && usuario.rol.includes('tutor')
+    ? 'tutor'
+    : 'estudiante';
+  return presentar(sesion, rolDetectado);
 }
 
 function modificarSesion(usuario, codigo, accion) {
   comprobarCodigo(codigo);
   const participante = comprobarRol(usuario, 'tutor');
-  return agendaRepository.transaccion(async transaction => {
+  return agendaRepository.transaccion(async (transaction) => {
     const sesion = await repository.bloquearSesion(codigo, usuario.id, transaction);
     if (!sesion) throw errorHttp(404, 'Sesión no encontrada.');
     if (sesion.estado === 'cancelada') throw errorHttp(409, 'La sesión está cancelada.');
@@ -216,7 +248,8 @@ async function resumen(usuario, query) {
     sesiones += 1;
   }
   return {
-    minutos, sesiones,
+    minutos,
+    sesiones,
     porCurso: [...cursos.values()].sort((a, b) => b.minutos - a.minutos || a.codigo.localeCompare(b.codigo)),
     cierresPorMes: [...cierres].map(([mes, cantidad]) => ({ mes, cantidad })),
   };

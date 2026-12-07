@@ -8,19 +8,19 @@
  *   BLOQUE_VENCIDO (409 o 422) · FUERA_DE_VENTANA (422) · TUTOR_NO_DISPONIBLE (409)
  */
 export class ErrorNegocio extends Error {
-    /**
-     * @param {number} statusCode Código HTTP
-     * @param {string} codigo Código estable que usa el frontend para decidir qué mostrar
-     * @param {string} mensaje Texto en español para la persona usuaria
-     * @param {Record<string,string>} [campos] Errores por campo (validaciones)
-     */
-    constructor(statusCode, codigo, mensaje, campos = {}) {
-        super(mensaje);
-        this.name = 'ErrorNegocio';
-        this.statusCode = statusCode;
-        this.codigo = codigo;
-        this.detalles = { codigo, campos };
-    }
+  /**
+   * @param {number} statusCode Código HTTP
+   * @param {string} codigo Código estable que usa el frontend para decidir qué mostrar
+   * @param {string} mensaje Texto en español para la persona usuaria
+   * @param {Record<string,string>} [campos] Errores por campo (validaciones)
+   */
+  constructor(statusCode, codigo, mensaje, campos = {}) {
+    super(mensaje);
+    this.name = 'ErrorNegocio';
+    this.statusCode = statusCode;
+    this.codigo = codigo;
+    this.detalles = { codigo, campos };
+  }
 }
 
 export default ErrorNegocio;
